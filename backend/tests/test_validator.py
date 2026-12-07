@@ -3,24 +3,8 @@
 We use TDD: each rule gets a failing test first, then the code to make it pass.
 `today` is passed in explicitly so the tests give the same result on any day.
 """
-from datetime import date
-
 from app.validator import validate_patient
-
-TODAY = date(2026, 1, 15)
-
-
-def make_patient(**overrides):
-    """A clean, valid patient. Tests override only the field they care about."""
-    patient = {
-        "patient_id": "001",
-        "birth_date": "1980-05-20",
-        "visit_1_date": "2025-11-03",
-        "visit_2_date": "2025-12-01",
-    }
-    patient.update(overrides)
-    return patient
-
+from tests.factories import TODAY, make_patient
 
 def test_clean_patient_has_no_issues():
     assert validate_patient(make_patient(), today=TODAY) == []

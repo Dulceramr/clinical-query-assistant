@@ -5,6 +5,10 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 > 🚧 Work in progress, built with test-driven development (TDD).
 > All patient data in this project is **synthetic**. No real patient data is used.
 
+## Validation rules
+
+All rules, ranges and severity levels are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.
+
 ## Run the tests
 
 ```bash
