@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { ApiError, MAX_UPLOAD_BYTES, checkFile, fetchDemo, validateFile } from './api'
-import demoResponse from './test/demoResponse.json'
+import { ApiError, MAX_UPLOAD_BYTES, checkFile, draftQueries, fetchDemo, isStaticDemo, validateFile } from './api'
+import demoResponse from './demo/demoResponse.json'
 
 const csvFile = (size = 10, name = 'patients.csv') => new File([new Uint8Array(size)], name)
 
@@ -89,4 +89,32 @@ test('fetchDemo calls the demo endpoint', async () => {
 
   expect(await fetchDemo()).toEqual(demoResponse)
   expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/demo$/)
+})
+
+describe('online demo mode (no backend)', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  test('is off unless VITE_STATIC_DEMO is "true"', () => {
+    expect(isStaticDemo()).toBe(false)
+    vi.stubEnv('VITE_STATIC_DEMO', 'true')
+    expect(isStaticDemo()).toBe(true)
+  })
+
+  test('fetchDemo returns the saved sample results without calling the server', async () => {
+    vi.stubEnv('VITE_STATIC_DEMO', 'true')
+    const fetchMock = mockFetch(500, null)
+
+    expect(await fetchDemo()).toEqual(demoResponse)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['uploading a file', () => validateFile(csvFile())],
+    ['custom ranges', () => fetchDemo({ heart_rate: {} })],
+    ['AI drafts', () => draftQueries([])],
+  ])('%s fails with a clear message', async (_name, call) => {
+    vi.stubEnv('VITE_STATIC_DEMO', 'true')
+    mockFetch(200, {})
+    await expect(call()).rejects.toThrow(/online demo/i)
+  })
 })

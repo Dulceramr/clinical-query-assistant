@@ -1,7 +1,7 @@
-export default function UploadPanel({ onFile, onDemo, loading }) {
+export default function UploadPanel({ onFile, onDemo, loading, allowUpload = true }) {
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-white p-5 ring-1 ring-slate-200 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      {allowUpload ? (<div>
         <label htmlFor="csv-upload" className="block text-sm font-medium text-slate-900">
           Upload a CSV file
         </label>
@@ -18,7 +18,11 @@ export default function UploadPanel({ onFile, onDemo, loading }) {
           }}
           className="mt-2 block text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-slate-700"
         />
-      </div>
+      </div>) : (
+        <p className="text-sm text-slate-600">
+          Load the sample dataset to explore the validation results.
+        </p>
+      )}
       <button
         type="button"
         onClick={onDemo}

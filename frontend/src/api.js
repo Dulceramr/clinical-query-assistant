@@ -4,6 +4,18 @@ export const MAX_UPLOAD_BYTES = 1024 * 1024 // 1 MB, same limit as the backend
 
 export class ApiError extends Error {}
 
+/**
+ * Online demo mode (GitHub Pages): there is no backend, so the app shows saved
+ * sample results. Turned on at build time with VITE_STATIC_DEMO=true.
+ */
+export function isStaticDemo() {
+  return import.meta.env.VITE_STATIC_DEMO === 'true'
+}
+
+function needsBackend(feature) {
+  return new ApiError(`${feature} is not available in the online demo. Run the app locally to use it.`)
+}
+
 /** Checks a file in the browser, before uploading. Returns an error message or null. */
 export function checkFile(file) {
   if (!file.name.toLowerCase().endsWith('.csv')) return 'Please upload a .csv file.'
@@ -14,6 +26,7 @@ export function checkFile(file) {
 
 /** `ranges` is optional: { heart_rate: { critical_min, normal_min, normal_max, critical_max } } */
 export async function validateFile(file, ranges = null) {
+  if (isStaticDemo()) throw needsBackend('Uploading files')
   const problem = checkFile(file)
   if (problem) throw new ApiError(problem)
 
@@ -23,7 +36,12 @@ export async function validateFile(file, ranges = null) {
   return request('/api/validate', { method: 'POST', body: form })
 }
 
-export function fetchDemo(ranges = null) {
+export async function fetchDemo(ranges = null) {
+  if (isStaticDemo()) {
+    if (ranges) throw needsBackend('Custom ranges')
+    // Loaded only when needed, so the normal app does not download it.
+    return (await import('./demo/demoResponse.json')).default
+  }
   if (!ranges) return request('/api/demo')
   return request('/api/demo', {
     method: 'POST',
@@ -53,7 +71,8 @@ async function request(path, options) {
 }
 
 /** Asks the backend to draft queries with AI. Sends the validation results back. */
-export function draftQueries(patients) {
+export async function draftQueries(patients) {
+  if (isStaticDemo()) throw needsBackend('AI drafting')
   return request('/api/draft-queries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

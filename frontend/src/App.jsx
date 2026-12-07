@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { fetchDemo, validateFile } from './api'
+import { fetchDemo, isStaticDemo, validateFile } from './api'
 import { filterPatients } from './filters'
 import { loadSavedRanges, saveRanges } from './storage'
 import AiQueriesPanel from './components/AiQueriesPanel'
@@ -10,7 +10,10 @@ import PatientTable from './components/PatientTable'
 import RangesEditor from './components/RangesEditor'
 import UploadPanel from './components/UploadPanel'
 
+const REPO_URL = 'https://github.com/Dulceramr/clinical-query-assistant'
+
 export default function App() {
+  const staticDemo = isStaticDemo()
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -21,7 +24,8 @@ export default function App() {
   const [loadCount, setLoadCount] = useState(0)
   // null = default ranges. Otherwise { heart_rate: { critical_min, ... }, ... }
   // Starts with the ranges saved in this browser, if any.
-  const [customRanges, setCustomRanges] = useState(loadSavedRanges)
+  // The online demo has no backend, so it always uses the default ranges.
+  const [customRanges, setCustomRanges] = useState(() => (staticDemo ? null : loadSavedRanges()))
   // The last data that loaded (demo or a file), so new ranges can re-validate it.
   const [source, setSource] = useState(null)
   // AI drafts for the current data, so they can be included in the export.
@@ -73,13 +77,22 @@ export default function App() {
           Synthetic data only. The default validation ranges are demo values, not medical criteria.
         </p>
 
+        {staticDemo && (
+          <section role="note" aria-label="Online demo" className="rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-950 ring-1 ring-sky-200">
+            <strong>Online demo.</strong> This page has no server, so it shows saved results for the
+            sample dataset. Uploading your own CSV, custom ranges and AI drafts need the Python
+            backend: <a className="font-medium underline" href={REPO_URL}>run it locally</a>.
+          </section>
+        )}
+
         <UploadPanel
+          allowUpload={!staticDemo}
           loading={loading}
           onFile={(file) => run({ type: 'file', file }, customRanges)}
           onDemo={() => run({ type: 'demo' }, customRanges)}
         />
 
-        <RangesEditor applied={customRanges} onApply={applyRanges} disabled={loading} />
+        {!staticDemo && <RangesEditor applied={customRanges} onApply={applyRanges} disabled={loading} />}
 
         {error && (
           <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
@@ -112,7 +125,7 @@ export default function App() {
               </div>
               {selectedPatient && <PatientDetail patient={selectedPatient} onClose={closeDetail} />}
             </div>
-            <AiQueriesPanel key={loadCount} patients={result.patients} onResult={(r) => setAiQueries(r.queries)} />
+            <AiQueriesPanel key={loadCount} available={!staticDemo} patients={result.patients} onResult={(r) => setAiQueries(r.queries)} />
           </>
         )}
       </main>

@@ -3,7 +3,7 @@ import { draftQueries } from '../api'
 
 const PROVIDER_LABELS = { gemini: 'Google Gemini', claude: 'Anthropic Claude' }
 
-export default function AiQueriesPanel({ patients, onResult }) {
+export default function AiQueriesPanel({ patients, onResult, available = true }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -39,14 +39,18 @@ export default function AiQueriesPanel({ patients, onResult }) {
             AI provider, so use synthetic data only.
           </p>
         </div>
-        <button
+        {available ? (<button
           type="button"
           onClick={handleDraft}
           disabled={loading}
           className="shrink-0 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
         >
           {loading ? 'Drafting…' : '✨ Draft queries with AI'}
-        </button>
+        </button>) : (
+          <p className="shrink-0 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600 sm:max-w-56">
+            This feature needs the backend with an AI API key. Run the app locally to try it.
+          </p>
+        )}
       </div>
 
       {error && (

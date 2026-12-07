@@ -1,5 +1,9 @@
 # Clinical Query Assistant
 
+[![Tests and deploy](https://github.com/Dulceramr/clinical-query-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Dulceramr/clinical-query-assistant/actions/workflows/ci.yml)
+
+**Online demo:** https://dulceramr.github.io/clinical-query-assistant/
+
 A tool that helps Clinical Research Associates (CRAs) find inconsistencies in clinical trial data and draft queries for sites.
 
 > 🚧 Work in progress, built with test-driven development (TDD).
@@ -83,6 +87,21 @@ Then open **http://localhost:5173** and click **Try with sample data**.
 cd backend && pytest          # backend: pytest
 cd frontend && npm test       # frontend: Vitest + React Testing Library
 ```
+
+## Online demo (GitHub Pages)
+
+GitHub Pages only serves static files, so the Python backend cannot run there. The online demo is the same React app built with `VITE_STATIC_DEMO=true`:
+
+- **Try with sample data** shows saved results for `backend/data/mock_data.csv`, produced by the real API. Filters, patient details and CSV export work.
+- Uploading a CSV, custom ranges and AI drafts need the backend, so the demo hides them and explains how to run the app locally.
+- A backend test (`test_static_demo.py`) fails if the saved results and the API stop matching, for example after a rule changes. To update the file:
+
+```bash
+cd backend
+python -c "import json; from fastapi.testclient import TestClient; from app.main import app, get_today; from tests.factories import TODAY; app.dependency_overrides[get_today] = lambda: TODAY; print(json.dumps(TestClient(app).get('/api/demo').json(), indent=2))" > ../frontend/src/demo/demoResponse.json
+```
+
+**Deployment:** on every push to `main`, GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs the backend and frontend tests, builds the demo and publishes it to GitHub Pages. If any test fails, nothing is deployed.
 
 ## Tech stack
 

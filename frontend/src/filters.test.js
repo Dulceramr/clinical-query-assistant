@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { FILTERS, filterPatients } from './filters'
-import demoResponse from './test/demoResponse.json'
+import demoResponse from './demo/demoResponse.json'
 
 const { patients, summary } = demoResponse
 const idsFor = (filterId) => filterPatients(patients, filterId).map((p) => p.patient_id)

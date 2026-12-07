@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import {
   CSV_HEADER, buildReportRows, rangesSummary, reportFilename, sanitizeCell, toCsv,
 } from './exportCsv'
-import demoResponse from './test/demoResponse.json'
+import demoResponse from './demo/demoResponse.json'
 
 const patients = demoResponse.patients
 const byId = (id) => patients.filter((p) => p.patient_id === id)

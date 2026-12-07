@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import defaults from './test/vitalRanges.json'
-import demoResponse from './test/demoResponse.json'
+import demoResponse from './demo/demoResponse.json'
 
 let fetchMock
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })

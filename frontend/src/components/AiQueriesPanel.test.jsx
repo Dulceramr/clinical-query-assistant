@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AiQueriesPanel from './AiQueriesPanel'
-import demoResponse from '../test/demoResponse.json'
+import demoResponse from '../demo/demoResponse.json'
 
 const AI_RESULT = {
   summary: '9 of 11 patients have issues.',
