@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import StatusBadge from './StatusBadge'
 
 const CATEGORY_LABELS = { missing_data: 'Missing data', invalid_data: 'Invalid data' }
@@ -14,15 +14,28 @@ export default function PatientDetail({ patient, onClose }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
+  // Move keyboard / screen reader focus to the panel when it opens or changes patient.
+  const closeButton = useRef(null)
+  useEffect(() => {
+    closeButton.current?.focus({ preventScroll: true })
+  }, [patient.row])
+
   return (
-    <aside aria-label="Patient details" className="self-start rounded-xl bg-white p-5 ring-1 ring-slate-200">
+    <>
+      {/* Phones: dark backdrop; the panel slides over the page as a bottom sheet. */}
+      <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-20 bg-slate-900/40 lg:hidden" />
+      <aside
+        aria-label="Patient details"
+        className="fixed inset-x-0 bottom-0 z-30 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl
+                   lg:static lg:z-auto lg:max-h-none lg:self-start lg:rounded-xl lg:shadow-none lg:ring-1 lg:ring-slate-200"
+      >
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Patient {patient.patient_id}</h2>
           <p className="text-sm text-slate-500">Row {patient.row} in the file</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close details"
-          className="rounded-md px-2 text-xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+        <button type="button" onClick={onClose} aria-label="Close details" ref={closeButton}
+          className="rounded-md px-3 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">
           ×
         </button>
       </div>
@@ -43,6 +56,7 @@ export default function PatientDetail({ patient, onClose }) {
           ))}
         </ul>
       )}
-    </aside>
+      </aside>
+    </>
   )
 }

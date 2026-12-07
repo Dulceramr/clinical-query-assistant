@@ -60,7 +60,7 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-6 py-5">
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
           <h1 className="text-2xl font-bold text-slate-900">Clinical Query Assistant</h1>
           <p className="text-sm text-slate-600">
             Finds inconsistencies in clinical trial data so CRAs can query sites faster.
@@ -68,7 +68,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-6 py-6">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
         <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
           Synthetic data only. The default validation ranges are demo values, not medical criteria.
         </p>
@@ -107,7 +107,7 @@ export default function App() {
               </div>
             </div>
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="lg:col-span-2">
+              <div className="min-w-0 lg:col-span-2">
                 <PatientTable patients={visiblePatients} selectedRow={selectedRow} onSelect={setSelectedRow} />
               </div>
               {selectedPatient && <PatientDetail patient={selectedPatient} onClose={closeDetail} />}

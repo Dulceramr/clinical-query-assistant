@@ -71,27 +71,22 @@ export default function RangesEditor({ applied, onApply, disabled }) {
 
           {form && (
             <>
-              <table aria-label="Validation ranges" className="mt-4 w-full text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th scope="col" className="py-2 pr-4">Vital sign</th>
-                    {RANGE_KEYS.map((k) => (
-                      <th key={k} scope="col" className="px-2 py-2 capitalize">{RANGE_KEY_LABELS[k]}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {defaults.map((vital) => (
-                    <FieldRow
-                      key={vital.field}
-                      vital={vital}
-                      values={form[vital.field]}
-                      error={errors[vital.field]}
-                      onChange={(key, value) => change(vital.field, key, value)}
-                    />
-                  ))}
-                </tbody>
-              </table>
+              {/* Phones: one card per vital sign with a 2x2 grid of inputs. Wider screens: a table-like grid. */}
+              <div aria-hidden="true" className={`${GRID} mt-4 hidden text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid`}>
+                <span>Vital sign</span>
+                {RANGE_KEYS.map((k) => <span key={k}>{RANGE_KEY_LABELS[k]}</span>)}
+              </div>
+              <div className="mt-2">
+                {defaults.map((vital) => (
+                  <FieldRow
+                    key={vital.field}
+                    vital={vital}
+                    values={form[vital.field]}
+                    error={errors[vital.field]}
+                    onChange={(key, value) => change(vital.field, key, value)}
+                  />
+                ))}
+              </div>
 
               <div className="mt-4 flex gap-3">
                 <button
@@ -119,32 +114,32 @@ export default function RangesEditor({ applied, onApply, disabled }) {
   )
 }
 
+const GRID = 'sm:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))] sm:gap-3'
+
 function FieldRow({ vital, values, error, onChange }) {
   return (
-    <>
-      <tr className="border-t border-slate-100">
-        <th scope="row" className="py-2 pr-4 font-medium text-slate-900">
-          {vital.label} <span className="font-normal text-slate-500">({vital.unit})</span>
-        </th>
+    <div role="group" aria-label={vital.label} className={`${GRID} border-t border-slate-100 py-3 sm:grid sm:items-center`}>
+      <p className="font-medium text-slate-900">
+        {vital.label} <span className="font-normal text-slate-500">({vital.unit})</span>
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:contents">
         {RANGE_KEYS.map((key) => (
-          <td key={key} className="px-2 py-2">
+          <label key={key} className="block">
+            <span className="text-xs capitalize text-slate-500 sm:sr-only">{RANGE_KEY_LABELS[key]}</span>
             <input
               type="number"
+              inputMode="decimal"
               step="any"
               value={values[key]}
               onChange={(event) => onChange(key, event.target.value)}
               aria-label={`${vital.label} ${RANGE_KEY_LABELS[key]}`}
               aria-invalid={Boolean(error)}
-              className={`w-24 rounded-md px-2 py-1 ring-1 ${error ? 'ring-rose-400' : 'ring-slate-300'}`}
+              className={`mt-1 w-full rounded-md px-2 py-1.5 ring-1 sm:mt-0 ${error ? 'ring-rose-400' : 'ring-slate-300'}`}
             />
-          </td>
+          </label>
         ))}
-      </tr>
-      {error && (
-        <tr>
-          <td colSpan={5} className="pb-2 text-xs text-rose-700">{error}</td>
-        </tr>
-      )}
-    </>
+      </div>
+      {error && <p className="mt-2 text-xs text-rose-700 sm:col-span-5 sm:mt-0">{error}</p>}
+    </div>
   )
 }
