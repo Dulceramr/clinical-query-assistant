@@ -9,6 +9,11 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 
 All rules, ranges, severity levels and the CSV export format are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.
 
+## Requirements
+
+- **Python 3.10+**
+- **Node.js 22.22+ or 24.15+** (the test tools need it; check with `node -v`)
+
 ## Run the backend
 
 ```bash
