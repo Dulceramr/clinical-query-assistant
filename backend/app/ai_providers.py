@@ -19,7 +19,7 @@ from app.ai_service import AIServiceError
 PROVIDERS = {
     # Listed in order of preference when AI_PROVIDER is not set (free tier first).
     "gemini": {"label": "Google Gemini", "key_env": "GEMINI_API_KEY",
-               "model_env": "GEMINI_MODEL", "default_model": "gemini-3.8-flash"},
+               "model_env": "GEMINI_MODEL", "default_model": "gemini-4-hydrogen"},
     "claude": {"label": "Anthropic Claude", "key_env": "ANTHROPIC_API_KEY",
                "model_env": "CLAUDE_MODEL", "default_model": "claude-opus-5-5"},
 }

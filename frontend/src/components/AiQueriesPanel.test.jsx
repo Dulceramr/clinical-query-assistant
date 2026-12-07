@@ -11,7 +11,7 @@ const AI_RESULT = {
     { row: 4, patient_id: 'P004', query: 'Please verify the Visit 1 and Visit 2 dates for patient P004.' },
   ],
   provider: 'gemini',
-  model: 'gemini-3.8-flash',
+  model: 'gemini-4-hydrogen',
 }
 
 let fetchMock
@@ -90,7 +90,7 @@ test('says which provider and model wrote the drafts', async () => {
 
   await clickDraft(user)
 
-  expect(await screen.findByText(/google gemini · gemini-3.8-flash/i)).toBeInTheDocument()
+  expect(await screen.findByText(/google gemini · gemini-4-hydrogen/i)).toBeInTheDocument()
 })
 
 test('warns that data goes to an external provider', () => {

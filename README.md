@@ -39,7 +39,7 @@ The app works without AI. **Draft queries with AI** supports two providers throu
 
 | Provider | Cost | API key | Default model |
 |---|---|---|---|
-| **Google Gemini** | Free tier available (with per-minute and per-day limits) | `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com) | `gemini-3.8-flash` |
+| **Google Gemini** | Free tier available (with per-minute and per-day limits) | `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com) | `gemini-4-hydrogen` |
 | **Anthropic Claude** | Paid (set a spend limit in the Console) | `ANTHROPIC_API_KEY`, from the [Claude Console](https://console.anthropic.com) | `claude-opus-5-5` |
 
 Start the backend with one or both keys:
@@ -54,7 +54,7 @@ Optional settings:
 | Variable | What it does |
 |---|---|
 | `AI_PROVIDER` | Default provider when both keys are set: `gemini` or `claude` (otherwise Gemini is used first) |
-| `GEMINI_MODEL`, `CLAUDE_MODEL` | Use a different model, e.g. `CLAUDE_MODEL=claude-haiku-5-5` |
+| `GEMINI_MODEL`, `CLAUDE_MODEL` | Use a different model, e.g. `GEMINI_MODEL=gemini-3.8-flash` (also on the free tier) or `CLAUDE_MODEL=claude-haiku-5-5`. Gemini 4 Carbon and Neon are paid-only. |
 
 How it is built:
 
@@ -62,7 +62,7 @@ How it is built:
 - The browser can only choose a provider that the server has a key for (`GET /api/ai/providers`), never an arbitrary model.
 - Keys stay on the backend. Only patients with issues are sent (max 30 per request), and nothing is sent if every patient is clean.
 - AI output is a **draft**: a person must review every query before sending it to a site.
-- **Privacy:** issues are sent to an external provider, so use synthetic data only. Free tiers may allow the provider to use submitted content to improve its products; check the provider's current terms.
+- **Privacy:** issues are sent to an external provider, so use synthetic data only. On the Gemini free tier, Google may use submitted content to improve its products (not on the paid tier).
 - Tests use fake AI clients: running them never calls a real API.
 
 ## Run the frontend

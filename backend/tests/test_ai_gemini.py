@@ -8,7 +8,7 @@ from app.ai_service import OUTPUT_SCHEMA, SYSTEM_PROMPT, AIServiceError
 from tests.fakes import AI_ANSWER, FakeGeminiClient
 
 
-def generate(client, model="gemini-3.8-flash"):
+def generate(client, model="gemini-4-hydrogen"):
     return GeminiProvider(client, model).generate(SYSTEM_PROMPT, "prompt", OUTPUT_SCHEMA)
 
 
@@ -22,7 +22,7 @@ def test_request_settings():
     request = client.calls[0]
     config = request["config"]
 
-    assert request["model"] == "gemini-3.8-flash"
+    assert request["model"] == "gemini-4-hydrogen"
     assert request["contents"] == "prompt"
     assert config["system_instruction"] == SYSTEM_PROMPT
     assert config["response_mime_type"] == "application/json"   # always valid JSON...
