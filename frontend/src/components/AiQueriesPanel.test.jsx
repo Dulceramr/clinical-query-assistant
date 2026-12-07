@@ -10,7 +10,8 @@ const AI_RESULT = {
     { row: 7, patient_id: 'P007', query: 'Please provide the temperature for patient P007.' },
     { row: 4, patient_id: 'P004', query: 'Please verify the Visit 1 and Visit 2 dates for patient P004.' },
   ],
-  model: 'claude-opus-5-5',
+  provider: 'gemini',
+  model: 'gemini-3.8-flash',
 }
 
 let fetchMock
@@ -81,4 +82,18 @@ test('the button is disabled while waiting, so nobody pays twice', async () => {
   finish({ ok: true, status: 200, json: () => Promise.resolve(AI_RESULT) })
   expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+test('says which provider and model wrote the drafts', async () => {
+  const user = userEvent.setup()
+  render(<AiQueriesPanel patients={demoResponse.patients} />)
+
+  await clickDraft(user)
+
+  expect(await screen.findByText(/google gemini · gemini-3.8-flash/i)).toBeInTheDocument()
+})
+
+test('warns that data goes to an external provider', () => {
+  render(<AiQueriesPanel patients={demoResponse.patients} />)
+  expect(screen.getByText(/external ai provider/i)).toBeInTheDocument()
 })

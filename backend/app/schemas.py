@@ -57,6 +57,7 @@ class ValidationResponse(BaseModel):
 
 class DraftQueriesRequest(BaseModel):
     patients: list[PatientOut] = Field(max_length=5000)
+    provider: str | None = None   # must be one of GET /api/ai/providers; default if empty
 
 
 class DraftedQuery(BaseModel):
@@ -68,4 +69,16 @@ class DraftedQuery(BaseModel):
 class DraftQueriesResponse(BaseModel):
     summary: str
     queries: list[DraftedQuery]
+    provider: str
     model: str
+
+
+class AIProviderOut(BaseModel):
+    id: str
+    label: str
+    model: str
+
+
+class AIProvidersResponse(BaseModel):
+    default: str | None
+    providers: list[AIProviderOut]

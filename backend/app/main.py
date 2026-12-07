@@ -13,14 +13,15 @@ from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import TypeAdapter, ValidationError
 
-import anthropic
-
+from app.ai_providers import (
+    PROVIDERS, build_provider, configured_provider_ids, default_provider_id, model_for,
+)
 from app.ai_service import AIServiceError, draft_queries
 from app.csv_loader import CSVFormatError, load_patients
 from app.dataset import PatientResult, validate_dataset
 from app.rules_config import DEFAULT_VITAL_RANGES, FIELD_LABELS, VITAL_UNITS, VitalRange
 from app.schemas import (
-    DemoRequest, DraftQueriesRequest, DraftQueriesResponse, PatientOut, SummaryOut,
+    AIProviderOut, AIProvidersResponse, DemoRequest, DraftQueriesRequest, DraftQueriesResponse, PatientOut, SummaryOut,
     ValidationResponse, VitalRangeIn, VitalRangeOut,
 )
 
@@ -48,14 +49,14 @@ def get_today() -> date:
     return date.today()
 
 
-def get_ai_client():
-    """The Claude API client. Tests replace it with a fake one."""
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise HTTPException(
-            status_code=503,
-            detail="AI features are not configured on this server (missing ANTHROPIC_API_KEY).",
-        )
-    return anthropic.Anthropic()
+def get_configured_providers() -> list[str]:
+    """AI providers with an API key on this server. Tests replace this."""
+    return configured_provider_ids()
+
+
+def get_provider_factory():
+    """Creates a real AI provider by id. Tests replace it with fake providers."""
+    return build_provider
 
 
 @app.get("/api/health")
@@ -102,12 +103,41 @@ def demo_with_ranges(body: DemoRequest, today: date = Depends(get_today)):
     return _validate_bytes(MOCK_CSV.read_bytes(), today, body.vital_ranges)
 
 
+@app.get("/api/ai/providers", response_model=AIProvidersResponse)
+def ai_providers(configured: list[str] = Depends(get_configured_providers)):
+    """AI providers available on this server (only those with an API key)."""
+    return AIProvidersResponse(
+        default=default_provider_id(configured),
+        providers=[AIProviderOut(id=pid, label=PROVIDERS[pid]["label"], model=model_for(pid))
+                   for pid in configured],
+    )
+
+
 @app.post("/api/draft-queries", response_model=DraftQueriesResponse)
-def draft_queries_endpoint(body: DraftQueriesRequest, client=Depends(get_ai_client)):
+def draft_queries_endpoint(
+    body: DraftQueriesRequest,
+    configured: list[str] = Depends(get_configured_providers),
+    make_provider=Depends(get_provider_factory),
+):
     """Use AI to draft a data quality summary and one query per patient with issues."""
+    if not configured:
+        raise HTTPException(
+            status_code=503,
+            detail="AI features are not configured on this server "
+                   "(set GEMINI_API_KEY or ANTHROPIC_API_KEY).",
+        )
+    # Only providers the server allows: the browser can never pick an arbitrary model.
+    provider_id = body.provider or default_provider_id(configured)
+    if provider_id not in configured:
+        raise HTTPException(
+            status_code=400,
+            detail=f"AI provider '{body.provider}' is not available. "
+                   f"Available: {', '.join(configured)}.",
+        )
+
     patients = [p.model_dump() for p in body.patients]
     try:
-        return draft_queries(client, patients)
+        return draft_queries(make_provider(provider_id), patients)
     except AIServiceError as error:
         raise HTTPException(status_code=502, detail=str(error)) from None
 

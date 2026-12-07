@@ -1,25 +1,11 @@
-"""Drafts data clarification queries with the Claude API.
+"""Drafts data clarification queries with AI. Works with any provider in ai_providers.py.
 
 Cost controls:
 - Patients without issues are never sent; if nobody has issues, no call is made.
 - At most MAX_PATIENTS_FOR_AI patients per request.
-- Low effort: this is a short writing task.
-Only synthetic data should be sent: requests go to Anthropic's API.
+Only synthetic data should be sent: requests go to an external AI provider.
 """
-import json
-import os
-
-import anthropic
-
-DEFAULT_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 MAX_PATIENTS_FOR_AI = 30
-
-# Models that accept server-side fallbacks (a declined request is retried on
-# another model in the same call). Other models are called without it.
-SERVER_FALLBACK_MODELS = {
-    "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5",
-    "claude-fable-5-2", "claude-fable-5-1",
-}
 
 SYSTEM_PROMPT = """You assist a Clinical Research Associate (CRA) who reviews clinical trial data.
 You receive validation issues that a rules engine found in data from one site.
@@ -34,6 +20,7 @@ Rules for queries, following Good Clinical Practice:
 - Be brief, polite and professional, in English.
 - Refer to the patient ID and the field. Do not give medical advice."""
 
+# The same JSON shape is required from every provider.
 OUTPUT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -78,45 +65,15 @@ def build_prompt(patients: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def draft_queries(client, patients: list[dict], model: str = DEFAULT_MODEL) -> dict:
+def draft_queries(provider, patients: list[dict]) -> dict:
+    """`provider` is any object with `id`, `model` and `generate(system, prompt, schema)`."""
     if not any(p["issues"] for p in patients):
         return {"summary": "All patients have no issues. No queries are needed.",
-                "queries": [], "model": model}
+                "queries": [], "provider": provider.id, "model": provider.model}
 
-    request = {
-        "model": model,
-        "max_tokens": 8000,
-        "system": SYSTEM_PROMPT,
-        "messages": [{"role": "user", "content": build_prompt(patients)}],
-        "output_config": {
-            "effort": "low",
-            "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
-        },
-    }
-    if model in SERVER_FALLBACK_MODELS:
-        request["betas"] = ["server-side-fallback-2026-07-01"]
-        request["fallbacks"] = "default"
-
+    data = provider.generate(SYSTEM_PROMPT, build_prompt(patients), OUTPUT_SCHEMA)
     try:
-        response = client.beta.messages.create(**request)
-    except anthropic.AuthenticationError:
-        raise AIServiceError("The AI service rejected the API key. Check the server configuration.") from None
-    except anthropic.RateLimitError:
-        raise AIServiceError("The AI service is busy. Please try again in a minute.") from None
-    except anthropic.APIConnectionError:
-        raise AIServiceError("The AI service could not be reached. Please try again.") from None
-    except anthropic.APIStatusError as error:
-        raise AIServiceError(f"The AI service returned an error (HTTP {error.status_code}).") from None
-
-    if response.stop_reason == "refusal":
-        raise AIServiceError("The AI declined to draft queries for this data.")
-    if response.stop_reason == "max_tokens":
-        raise AIServiceError("The AI answer was too long. Try with fewer patients.")
-
-    text = next((block.text for block in response.content if block.type == "text"), None)
-    try:
-        data = json.loads(text)
-    except (TypeError, json.JSONDecodeError):
+        return {"summary": data["summary"], "queries": data["queries"],
+                "provider": provider.id, "model": provider.model}
+    except (KeyError, TypeError):
         raise AIServiceError("The AI returned an answer that could not be read.") from None
-
-    return {"summary": data["summary"], "queries": data["queries"], "model": model}

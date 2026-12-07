@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { draftQueries } from '../api'
 
+const PROVIDER_LABELS = { gemini: 'Google Gemini', claude: 'Anthropic Claude' }
+
 export default function AiQueriesPanel({ patients, onResult }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
@@ -33,7 +35,8 @@ export default function AiQueriesPanel({ patients, onResult }) {
           <h2 id="ai-heading" className="text-lg font-semibold text-slate-900">AI query drafts</h2>
           <p className="text-sm text-slate-600">
             AI writes a summary and a draft query for each patient with issues.
-            Review every draft before sending it to the site.
+            Review every draft before sending it to the site. Issues are sent to an external
+            AI provider, so use synthetic data only.
           </p>
         </div>
         <button
@@ -75,7 +78,7 @@ export default function AiQueriesPanel({ patients, onResult }) {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-slate-400">AI-generated draft · {result.model}</p>
+          <p className="text-xs text-slate-400">AI-generated draft · {PROVIDER_LABELS[result.provider] ?? result.provider} · {result.model}</p>
         </div>
       )}
     </section>

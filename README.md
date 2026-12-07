@@ -31,20 +31,39 @@ Then open **http://localhost:8000/docs** to try the API from your browser.
 | `GET /api/demo` | Results for the built-in synthetic demo file |
 | `POST /api/draft-queries` | AI drafts a data quality summary and one query per patient with issues |
 
+| `GET /api/ai/providers` | AI providers available on this server (only those with an API key) |
+
 ### Turn on the AI feature (optional)
 
-The app works without AI. To enable **Draft queries with AI**, create an API key in the [Claude Console](https://console.anthropic.com), **set a monthly spend limit there**, and start the backend with it:
+The app works without AI. **Draft queries with AI** supports two providers through the same interface:
+
+| Provider | Cost | API key | Default model |
+|---|---|---|---|
+| **Google Gemini** | Free tier available (with per-minute and per-day limits) | `GEMINI_API_KEY`, from [Google AI Studio](https://aistudio.google.com) | `gemini-3.8-flash` |
+| **Anthropic Claude** | Paid (set a spend limit in the Console) | `ANTHROPIC_API_KEY`, from the [Claude Console](https://console.anthropic.com) | `claude-opus-5-5` |
+
+Start the backend with one or both keys:
 
 ```bash
-export ANTHROPIC_API_KEY="your-key"           # never commit this key
-export CLAUDE_MODEL="claude-haiku-5-5"        # optional, default: claude-opus-5-5
+export GEMINI_API_KEY="your-key"        # never commit API keys
 uvicorn app.main:app --reload
 ```
 
-- The key stays on the backend. The browser never sees it.
-- Only patients with issues are sent (max 30 per request), and nothing is sent if every patient is clean.
+Optional settings:
+
+| Variable | What it does |
+|---|---|
+| `AI_PROVIDER` | Default provider when both keys are set: `gemini` or `claude` (otherwise Gemini is used first) |
+| `GEMINI_MODEL`, `CLAUDE_MODEL` | Use a different model, e.g. `CLAUDE_MODEL=claude-haiku-5-5` |
+
+How it is built:
+
+- Both providers get the same instructions (neutral, non-leading queries that never invent data) and must return the same **JSON schema**, so the rest of the app does not know which one is used.
+- The browser can only choose a provider that the server has a key for (`GET /api/ai/providers`), never an arbitrary model.
+- Keys stay on the backend. Only patients with issues are sent (max 30 per request), and nothing is sent if every patient is clean.
 - AI output is a **draft**: a person must review every query before sending it to a site.
-- Data is sent to Anthropic's API, so use synthetic data only.
+- **Privacy:** issues are sent to an external provider, so use synthetic data only. Free tiers may allow the provider to use submitted content to improve its products; check the provider's current terms.
+- Tests use fake AI clients: running them never calls a real API.
 
 ## Run the frontend
 
@@ -68,5 +87,5 @@ cd frontend && npm test       # frontend: Vitest + React Testing Library
 ## Tech stack
 
 - **Backend:** Python, FastAPI, pandas, pytest
-- **AI:** Claude API (Anthropic Python SDK) with structured JSON output
+- **AI:** Google Gemini (`google-genai` SDK) and Anthropic Claude (`anthropic` SDK), with structured JSON output
 - **Frontend:** React, Vite, Tailwind CSS, Vitest, React Testing Library
