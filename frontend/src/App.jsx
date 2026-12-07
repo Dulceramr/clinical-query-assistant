@@ -1,0 +1,83 @@
+import { useCallback, useState } from 'react'
+import { fetchDemo, validateFile } from './api'
+import { filterPatients } from './filters'
+import FilterBar from './components/FilterBar'
+import PatientDetail from './components/PatientDetail'
+import PatientTable from './components/PatientTable'
+import UploadPanel from './components/UploadPanel'
+
+export default function App() {
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [filter, setFilter] = useState('all')
+  // Selected by row number, because patient IDs can be duplicated.
+  const [selectedRow, setSelectedRow] = useState(null)
+
+  async function load(getResult) {
+    setLoading(true)
+    setError(null)
+    try {
+      setResult(await getResult())
+      setFilter('all')
+      setSelectedRow(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const closeDetail = useCallback(() => setSelectedRow(null), [])
+  const visiblePatients = result ? filterPatients(result.patients, filter) : []
+  const selectedPatient = result?.patients.find((p) => p.row === selectedRow)
+
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-6 py-5">
+          <h1 className="text-2xl font-bold text-slate-900">Clinical Query Assistant</h1>
+          <p className="text-sm text-slate-600">
+            Finds inconsistencies in clinical trial data so CRAs can query sites faster.
+          </p>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-5 px-6 py-6">
+        <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
+          Synthetic data only. Validation ranges are demo defaults, not medical criteria.
+        </p>
+
+        <UploadPanel
+          loading={loading}
+          onFile={(file) => load(() => validateFile(file))}
+          onDemo={() => load(fetchDemo)}
+        />
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
+            {error}
+          </p>
+        )}
+
+        {loading && <p className="text-sm text-slate-500">Validating…</p>}
+
+        {result && !loading && (
+          <>
+            <FilterBar
+              summary={result.summary}
+              active={filter}
+              onChange={(id) => { setFilter(id); setSelectedRow(null) }}
+            />
+            <div className="grid gap-5 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <PatientTable patients={visiblePatients} selectedRow={selectedRow} onSelect={setSelectedRow} />
+              </div>
+              {selectedPatient && <PatientDetail patient={selectedPatient} onClose={closeDetail} />}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}

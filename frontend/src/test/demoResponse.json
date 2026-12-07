@@ -1,0 +1,211 @@
+{
+  "summary": {
+    "total": 11,
+    "clean": 2,
+    "warning": 1,
+    "critical": 8,
+    "missing_data": 1,
+    "errors": 7,
+    "needs_review": 4
+  },
+  "patients": [
+    {
+      "row": 1,
+      "patient_id": "P001",
+      "status": "clean",
+      "has_missing_data": false,
+      "has_errors": false,
+      "needs_review": false,
+      "issues": []
+    },
+    {
+      "row": 2,
+      "patient_id": "P002",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": false,
+      "issues": [
+        {
+          "rule": "DUPLICATE_PATIENT_ID",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P002: this ID appears 2 times in the file (row 2). Action: query the site."
+        }
+      ]
+    },
+    {
+      "row": 3,
+      "patient_id": "P003",
+      "status": "clean",
+      "has_missing_data": false,
+      "has_errors": false,
+      "needs_review": false,
+      "issues": []
+    },
+    {
+      "row": 4,
+      "patient_id": "P004",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": false,
+      "issues": [
+        {
+          "rule": "VISIT_DATES_OUT_OF_ORDER",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P004: Visit 2 date (2025-11-10) is before Visit 1 date (2025-11-15). Action required: query the site."
+        }
+      ]
+    },
+    {
+      "row": 5,
+      "patient_id": "P005",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": true,
+      "issues": [
+        {
+          "rule": "SYSTOLIC_BP_OUT_OF_RANGE",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P005: Systolic BP of 210 mmHg is out of range. Action: query the site."
+        },
+        {
+          "rule": "DIASTOLIC_BP_OUT_OF_RANGE",
+          "severity": "warning",
+          "category": "invalid_data",
+          "message": "Patient P005: Diastolic BP of 95 mmHg is out of range. Action: medical review recommended."
+        }
+      ]
+    },
+    {
+      "row": 6,
+      "patient_id": "P006",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": false,
+      "issues": [
+        {
+          "rule": "BIRTH_DATE_IN_FUTURE",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P006: birth date 2099-01-01 is in the future."
+        }
+      ]
+    },
+    {
+      "row": 7,
+      "patient_id": "P007",
+      "status": "critical",
+      "has_missing_data": true,
+      "has_errors": false,
+      "needs_review": true,
+      "issues": [
+        {
+          "rule": "MISSING_TEMPERATURE",
+          "severity": "critical",
+          "category": "missing_data",
+          "message": "Patient P007: Temperature is missing. Action: query the site."
+        },
+        {
+          "rule": "HEART_RATE_OUT_OF_RANGE",
+          "severity": "warning",
+          "category": "invalid_data",
+          "message": "Patient P007: Heart rate of 110 bpm is out of range. Action: medical review recommended."
+        }
+      ]
+    },
+    {
+      "row": 8,
+      "patient_id": "P008",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": true,
+      "issues": [
+        {
+          "rule": "SYSTOLIC_BP_OUT_OF_RANGE",
+          "severity": "warning",
+          "category": "invalid_data",
+          "message": "Patient P008: Systolic BP of 80 mmHg is out of range. Action: medical review recommended."
+        },
+        {
+          "rule": "DIASTOLIC_BP_OUT_OF_RANGE",
+          "severity": "warning",
+          "category": "invalid_data",
+          "message": "Patient P008: Diastolic BP of 120 mmHg is out of range. Action: medical review recommended."
+        },
+        {
+          "rule": "DIASTOLIC_NOT_BELOW_SYSTOLIC",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P008: diastolic BP (120) is not below systolic BP (80). Values may be swapped. Action: query the site."
+        }
+      ]
+    },
+    {
+      "row": 9,
+      "patient_id": "P009",
+      "status": "warning",
+      "has_missing_data": false,
+      "has_errors": false,
+      "needs_review": true,
+      "issues": [
+        {
+          "rule": "HEART_RATE_OUT_OF_RANGE",
+          "severity": "warning",
+          "category": "invalid_data",
+          "message": "Patient P009: Heart rate of 105 bpm is out of range. Action: medical review recommended."
+        },
+        {
+          "rule": "TEMPERATURE_OUT_OF_RANGE",
+          "severity": "warning",
+          "category": "invalid_data",
+          "message": "Patient P009: Temperature of 38.2 °C is out of range. Action: medical review recommended."
+        }
+      ]
+    },
+    {
+      "row": 10,
+      "patient_id": "P010",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": false,
+      "issues": [
+        {
+          "rule": "INVALID_FORMAT_BIRTH_DATE",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P010: Birth date '15/03/1988' is not a valid date. Expected format: YYYY-MM-DD. Action: query the site."
+        },
+        {
+          "rule": "INVALID_FORMAT_HEART_RATE",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P010: Heart rate 'seventy' is not a number. Action: query the site."
+        }
+      ]
+    },
+    {
+      "row": 11,
+      "patient_id": "P002",
+      "status": "critical",
+      "has_missing_data": false,
+      "has_errors": true,
+      "needs_review": false,
+      "issues": [
+        {
+          "rule": "DUPLICATE_PATIENT_ID",
+          "severity": "critical",
+          "category": "invalid_data",
+          "message": "Patient P002: this ID appears 2 times in the file (row 11). Action: query the site."
+        }
+      ]
+    }
+  ]
+}
