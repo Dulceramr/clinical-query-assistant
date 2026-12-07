@@ -9,10 +9,25 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 
 All rules, ranges and severity levels are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.
 
-## Run the tests
+## Run the backend
 
 ```bash
 cd backend
 pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Then open **http://localhost:8000/docs** to try the API from your browser.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/health` | Checks that the API is running |
+| `POST /api/validate` | Upload a CSV file (max 1 MB) and get every issue found |
+| `GET /api/demo` | Results for the built-in synthetic demo file |
+
+## Run the tests
+
+```bash
+cd backend
 pytest
 ```
