@@ -42,9 +42,20 @@ DEFAULT_VITAL_RANGES: dict[str, VitalRange] = {
     "temperature":  VitalRange(critical_min=35.0, normal_min=36.0, normal_max=37.9, critical_max=40.0),
 }
 
-VITAL_LABELS = {
-    "systolic_bp": ("Systolic BP", "mmHg"),
-    "diastolic_bp": ("Diastolic BP", "mmHg"),
-    "heart_rate": ("Heart rate", "bpm"),
-    "temperature": ("Temperature", "°C"),
+FIELD_LABELS = {
+    "patient_id": "Patient ID",
+    "birth_date": "Birth date",
+    "visit_1_date": "Visit 1 date",
+    "visit_2_date": "Visit 2 date",
+    "systolic_bp": "Systolic BP",
+    "diastolic_bp": "Diastolic BP",
+    "heart_rate": "Heart rate",
+    "temperature": "Temperature",
+}
+
+VITAL_UNITS = {
+    "systolic_bp": "mmHg",
+    "diastolic_bp": "mmHg",
+    "heart_rate": "bpm",
+    "temperature": "°C",
 }

@@ -14,6 +14,27 @@ This document defines every rule the validator applies. The code (`backend/app/`
 | ⚠️ Warning | Possible value, but unusual | Medical review recommended |
 | 🔴 Critical | Very likely a data entry error or an emergency | Query the site |
 
+## Categories
+
+Every issue has a **severity** (how urgent) and a **category** (what kind of problem):
+
+| Category | Meaning |
+|---|---|
+| `missing_data` | A required field is empty |
+| `invalid_data` | A field has a value, but the value is wrong or unusual |
+
+## Missing data
+
+Required fields: Patient ID, birth date, Visit 1 date, systolic BP, diastolic BP, heart rate, temperature.
+**Visit 2 date is optional**, because the visit may not have happened yet.
+
+| Rule | Level | Notes |
+|---|---|---|
+| `MISSING_<FIELD>` (e.g. `MISSING_TEMPERATURE`) | 🔴 Critical | The site must be queried to complete the record |
+
+A value counts as missing when it is absent, empty, only spaces, or `NaN` (how pandas shows an empty CSV cell).
+Missing fields are checked first. The other rules only validate the fields that are present, so a missing value is reported once and never breaks another rule.
+
 ## Date rules
 
 | Rule | Level | Notes |
@@ -43,6 +64,19 @@ Example for systolic BP: 69 → 🔴, 70 → ⚠️, 89 → ⚠️, 90 → 🟢,
 | Rule | Level | Notes |
 |---|---|---|
 | `DIASTOLIC_NOT_BELOW_SYSTOLIC` | 🔴 Critical | Diastolic ≥ systolic is not physiologically possible. Usually the values were swapped during data entry (80/120 instead of 120/80) |
+
+## Patient summary and dashboard filters
+
+Each patient gets a summary that drives the traffic light and the filter buttons:
+
+| Field | Used for |
+|---|---|
+| `status`: `clean`, `warning` or `critical` (worst severity wins) | 🟢 / ⚠️ / 🔴 traffic light |
+| `has_missing_data` | 🔵 **Missing data** filter |
+| `has_errors` (critical `invalid_data`) | 🔴 **Errors** filter |
+| `needs_review` (any warning) | ⚠️ **Needs review** filter |
+
+A patient can appear in several filters. For example, a patient with a missing temperature and a heart rate of 110 bpm appears in both **Missing data** and **Needs review**.
 
 ## Customizing the ranges
 
