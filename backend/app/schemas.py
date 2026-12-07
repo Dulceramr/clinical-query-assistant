@@ -30,9 +30,29 @@ class SummaryOut(BaseModel):
     needs_review: int
 
 
+class VitalRangeIn(BaseModel):
+    """A custom range sent by the user. Infinity and NaN are not allowed."""
+    critical_min: float = Field(allow_inf_nan=False)
+    normal_min: float = Field(allow_inf_nan=False)
+    normal_max: float = Field(allow_inf_nan=False)
+    critical_max: float = Field(allow_inf_nan=False)
+
+
+class VitalRangeOut(VitalRangeIn):
+    field: str
+    label: str
+    unit: str
+
+
+class DemoRequest(BaseModel):
+    vital_ranges: dict[str, VitalRangeIn] | None = None
+
+
 class ValidationResponse(BaseModel):
     summary: SummaryOut
     patients: list[PatientOut]
+    vital_ranges: list[VitalRangeOut]   # the ranges that were used
+    custom_ranges: bool                 # True if the user changed any range
 
 
 class DraftQueriesRequest(BaseModel):

@@ -207,5 +207,44 @@
         }
       ]
     }
-  ]
+  ],
+  "vital_ranges": [
+    {
+      "critical_min": 70.0,
+      "normal_min": 90.0,
+      "normal_max": 139.0,
+      "critical_max": 200.0,
+      "field": "systolic_bp",
+      "label": "Systolic BP",
+      "unit": "mmHg"
+    },
+    {
+      "critical_min": 40.0,
+      "normal_min": 60.0,
+      "normal_max": 89.0,
+      "critical_max": 120.0,
+      "field": "diastolic_bp",
+      "label": "Diastolic BP",
+      "unit": "mmHg"
+    },
+    {
+      "critical_min": 40.0,
+      "normal_min": 60.0,
+      "normal_max": 100.0,
+      "critical_max": 150.0,
+      "field": "heart_rate",
+      "label": "Heart rate",
+      "unit": "bpm"
+    },
+    {
+      "critical_min": 35.0,
+      "normal_min": 36.0,
+      "normal_max": 37.9,
+      "critical_max": 40.0,
+      "field": "temperature",
+      "label": "Temperature",
+      "unit": "°C"
+    }
+  ],
+  "custom_ranges": false
 }

@@ -12,17 +12,28 @@ export function checkFile(file) {
   return null
 }
 
-export async function validateFile(file) {
+/** `ranges` is optional: { heart_rate: { critical_min, normal_min, normal_max, critical_max } } */
+export async function validateFile(file, ranges = null) {
   const problem = checkFile(file)
   if (problem) throw new ApiError(problem)
 
   const form = new FormData()
   form.append('file', file)
+  if (ranges) form.append('vital_ranges', JSON.stringify(ranges))
   return request('/api/validate', { method: 'POST', body: form })
 }
 
-export function fetchDemo() {
-  return request('/api/demo')
+export function fetchDemo(ranges = null) {
+  if (!ranges) return request('/api/demo')
+  return request('/api/demo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ vital_ranges: ranges }),
+  })
+}
+
+export function fetchDefaultRanges() {
+  return request('/api/vital-ranges')
 }
 
 async function request(path, options) {

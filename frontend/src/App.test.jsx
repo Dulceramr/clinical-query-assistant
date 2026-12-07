@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 async function loadDemo(user) {
   await user.click(screen.getByRole('button', { name: /try with sample data/i }))
-  return screen.findByRole('table')
+  return screen.findByRole('table', { name: /patients/i })
 }
 
 const dataRows = (table) => within(table).getAllByRole('row').slice(1) // skip header
@@ -118,7 +118,7 @@ test('uploading a file sends it and shows the results', async () => {
   await user.upload(screen.getByLabelText(/upload a csv file/i),
     new File(['a,b'], 'patients.csv', { type: 'text/csv' }))
 
-  expect(await screen.findByRole('table')).toBeInTheDocument()
+  expect(await screen.findByRole('table', { name: /patients/i })).toBeInTheDocument()
   expect(fetchMock.mock.calls[0][1].method).toBe('POST')
 })
 

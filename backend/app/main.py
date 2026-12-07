@@ -3,21 +3,25 @@
 Run locally:  uvicorn app.main:app --reload
 Interactive docs: http://localhost:8000/docs
 """
+import json
 import os
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import TypeAdapter, ValidationError
 
 import anthropic
 
 from app.ai_service import AIServiceError, draft_queries
 from app.csv_loader import CSVFormatError, load_patients
 from app.dataset import PatientResult, validate_dataset
+from app.rules_config import DEFAULT_VITAL_RANGES, FIELD_LABELS, VITAL_UNITS, VitalRange
 from app.schemas import (
-    DraftQueriesRequest, DraftQueriesResponse, PatientOut, SummaryOut, ValidationResponse,
+    DemoRequest, DraftQueriesRequest, DraftQueriesResponse, PatientOut, SummaryOut,
+    ValidationResponse, VitalRangeIn, VitalRangeOut,
 )
 
 MAX_UPLOAD_BYTES = 1 * 1024 * 1024   # 1 MB: thousands of patient rows
@@ -59,9 +63,20 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/vital-ranges", response_model=list[VitalRangeOut])
+def vital_ranges():
+    """Default vital sign ranges (the starting point for customizing)."""
+    return _ranges_out(DEFAULT_VITAL_RANGES)
+
+
 @app.post("/api/validate", response_model=ValidationResponse)
-async def validate_file(file: UploadFile, today: date = Depends(get_today)):
+async def validate_file(
+    file: UploadFile,
+    vital_ranges: str | None = Form(None, description="Optional custom ranges, as JSON"),
+    today: date = Depends(get_today),
+):
     """Upload a CSV of patients and get every issue found."""
+    custom = _parse_ranges_json(vital_ranges)
     if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(status_code=415, detail="Please upload a .csv file.")
 
@@ -72,13 +87,19 @@ async def validate_file(file: UploadFile, today: date = Depends(get_today)):
             detail=f"The file is too large. Maximum size: {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
         )
 
-    return _validate_bytes(data, today)
+    return _validate_bytes(data, today, custom)
 
 
 @app.get("/api/demo", response_model=ValidationResponse)
 def demo(today: date = Depends(get_today)):
     """Results for the built-in synthetic demo file, no upload needed."""
-    return _validate_bytes(MOCK_CSV.read_bytes(), today)
+    return _validate_bytes(MOCK_CSV.read_bytes(), today, None)
+
+
+@app.post("/api/demo", response_model=ValidationResponse)
+def demo_with_ranges(body: DemoRequest, today: date = Depends(get_today)):
+    """Demo file results with custom vital sign ranges."""
+    return _validate_bytes(MOCK_CSV.read_bytes(), today, body.vital_ranges)
 
 
 @app.post("/api/draft-queries", response_model=DraftQueriesResponse)
@@ -91,16 +112,64 @@ def draft_queries_endpoint(body: DraftQueriesRequest, client=Depends(get_ai_clie
         raise HTTPException(status_code=502, detail=str(error)) from None
 
 
-def _validate_bytes(data: bytes, today: date) -> ValidationResponse:
+def _parse_ranges_json(raw: str | None) -> dict[str, VitalRangeIn] | None:
+    """Custom ranges arrive as a JSON text field, because the file upload is a form."""
+    if raw is None or raw.strip() == "":
+        return None
+    try:
+        return TypeAdapter(dict[str, VitalRangeIn]).validate_python(json.loads(raw))
+    except (json.JSONDecodeError, ValidationError):
+        raise HTTPException(
+            status_code=422,
+            detail="vital_ranges has an invalid format. Expected JSON like "
+                   '{"heart_rate": {"critical_min": 40, "normal_min": 60, '
+                   '"normal_max": 100, "critical_max": 150}}.',
+        ) from None
+
+
+def _build_ranges(custom: dict[str, VitalRangeIn] | None) -> dict[str, VitalRange]:
+    """Defaults, with the user's ranges on top. Clear errors for bad ranges."""
+    ranges = dict(DEFAULT_VITAL_RANGES)
+    for field, values in (custom or {}).items():
+        if field not in DEFAULT_VITAL_RANGES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown vital sign: {field}. Allowed: {', '.join(DEFAULT_VITAL_RANGES)}.",
+            )
+        try:
+            ranges[field] = VitalRange(**values.model_dump())
+        except ValueError:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{FIELD_LABELS[field]}: values must be in order: critical min ≤ "
+                       "normal min ≤ normal max ≤ critical max.",
+            ) from None
+    return ranges
+
+
+def _ranges_out(ranges: dict[str, VitalRange]) -> list[VitalRangeOut]:
+    return [
+        VitalRangeOut(field=field, label=FIELD_LABELS[field], unit=VITAL_UNITS[field],
+                      **asdict(vital_range))
+        for field, vital_range in ranges.items()
+    ]
+
+
+def _validate_bytes(
+    data: bytes, today: date, custom: dict[str, VitalRangeIn] | None,
+) -> ValidationResponse:
+    ranges = _build_ranges(custom)
     try:
         patients = load_patients(data)
     except CSVFormatError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
 
-    results = validate_dataset(patients, today=today)
+    results = validate_dataset(patients, today=today, vital_ranges=ranges)
     return ValidationResponse(
         summary=_summary(results),
         patients=[_patient_out(r) for r in results],
+        vital_ranges=_ranges_out(ranges),
+        custom_ranges=ranges != DEFAULT_VITAL_RANGES,
     )
 
 

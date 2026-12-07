@@ -5,6 +5,7 @@ import AiQueriesPanel from './components/AiQueriesPanel'
 import FilterBar from './components/FilterBar'
 import PatientDetail from './components/PatientDetail'
 import PatientTable from './components/PatientTable'
+import RangesEditor from './components/RangesEditor'
 import UploadPanel from './components/UploadPanel'
 
 export default function App() {
@@ -16,12 +17,20 @@ export default function App() {
   const [selectedRow, setSelectedRow] = useState(null)
   // Increases on every load, so the AI panel starts fresh for new data.
   const [loadCount, setLoadCount] = useState(0)
+  // null = default ranges. Otherwise { heart_rate: { critical_min, ... }, ... }
+  const [customRanges, setCustomRanges] = useState(null)
+  // The last data that loaded (demo or a file), so new ranges can re-validate it.
+  const [source, setSource] = useState(null)
 
-  async function load(getResult) {
+  async function run(nextSource, ranges) {
     setLoading(true)
     setError(null)
     try {
-      setResult(await getResult())
+      const data = nextSource.type === 'demo'
+        ? await fetchDemo(ranges)
+        : await validateFile(nextSource.file, ranges)
+      setResult(data)
+      setSource(nextSource)
       setFilter('all')
       setSelectedRow(null)
       setLoadCount((n) => n + 1)
@@ -30,6 +39,11 @@ export default function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function applyRanges(ranges) {
+    setCustomRanges(ranges)
+    if (source) run(source, ranges)
   }
 
   const closeDetail = useCallback(() => setSelectedRow(null), [])
@@ -49,14 +63,16 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl space-y-5 px-6 py-6">
         <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
-          Synthetic data only. Validation ranges are demo defaults, not medical criteria.
+          Synthetic data only. The default validation ranges are demo values, not medical criteria.
         </p>
 
         <UploadPanel
           loading={loading}
-          onFile={(file) => load(() => validateFile(file))}
-          onDemo={() => load(fetchDemo)}
+          onFile={(file) => run({ type: 'file', file }, customRanges)}
+          onDemo={() => run({ type: 'demo' }, customRanges)}
         />
+
+        <RangesEditor applied={customRanges} onApply={applyRanges} disabled={loading} />
 
         {error && (
           <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
@@ -68,11 +84,18 @@ export default function App() {
 
         {result && !loading && (
           <>
-            <FilterBar
-              summary={result.summary}
-              active={filter}
-              onChange={(id) => { setFilter(id); setSelectedRow(null) }}
-            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <FilterBar
+                summary={result.summary}
+                active={filter}
+                onChange={(id) => { setFilter(id); setSelectedRow(null) }}
+              />
+              {result.custom_ranges && (
+                <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+                  Custom ranges applied
+                </span>
+              )}
+            </div>
             <div className="grid gap-5 lg:grid-cols-3">
               <div className="lg:col-span-2">
                 <PatientTable patients={visiblePatients} selectedRow={selectedRow} onSelect={setSelectedRow} />

@@ -7,7 +7,7 @@ export default function PatientTable({ patients, selectedRow, onSelect }) {
 
   return (
     <div className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
-      <table className="w-full text-left text-sm">
+      <table aria-label="Patients" className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
             <th scope="col" className="px-4 py-3">Row</th>

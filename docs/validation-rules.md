@@ -108,16 +108,24 @@ A patient can appear in several filters. For example, a patient with a missing t
 
 ## Customizing the ranges
 
-Studies can use different ranges (for example, a pediatric study where a heart rate of 120 bpm is normal). The ranges live in one place, `backend/app/rules_config.py`, and the validator accepts custom ones:
+Studies can use different ranges (for example, a pediatric study where a higher heart rate is normal).
 
-```python
-pediatric = {**DEFAULT_VITAL_RANGES,
-             "heart_rate": VitalRange(critical_min=50, normal_min=70,
-                                      normal_max=130, critical_max=200)}
+**In the web interface:** click **Customize ranges**, edit the values and click **Apply**. The current data is validated again with the new ranges, and a **Custom ranges applied** label is shown. **Reset to defaults** goes back to the values above. Invalid values (empty, or not in order from low to high) are shown in red and cannot be applied.
 
-validate_patient(patient, today=today, vital_ranges=pediatric)
+**In the API:**
+
+| Endpoint | How to send custom ranges |
+|---|---|
+| `GET /api/vital-ranges` | Returns the default ranges |
+| `POST /api/validate` | Form field `vital_ranges` with JSON, next to the file |
+| `POST /api/demo` | JSON body `{"vital_ranges": {...}}` |
+
+```json
+{"heart_rate": {"critical_min": 40, "normal_min": 60, "normal_max": 130, "critical_max": 150}}
 ```
 
-Invalid ranges (for example, a normal minimum above the normal maximum) are rejected with an error.
+Only the vital signs you send are changed; the others keep their defaults. Every response includes the ranges that were used (`vital_ranges`) and whether they were customized (`custom_ranges`), so results can always be traced back to their ranges.
 
-🔜 Planned: a "Customize ranges" option in the web interface.
+**In code:** ranges live in `backend/app/rules_config.py`, and `validate_patient(..., vital_ranges=...)` accepts custom ones.
+
+Invalid ranges (unknown vital sign, values not in order, infinity or NaN) are rejected with a clear error.
