@@ -5,6 +5,7 @@ import { loadSavedRanges, saveRanges } from './storage'
 import AiQueriesPanel from './components/AiQueriesPanel'
 import ExportButton from './components/ExportButton'
 import FilterBar from './components/FilterBar'
+import LoadingMessage from './components/LoadingMessage'
 import PatientDetail from './components/PatientDetail'
 import PatientTable from './components/PatientTable'
 import RangesEditor from './components/RangesEditor'
@@ -100,7 +101,7 @@ export default function App() {
           </p>
         )}
 
-        {loading && <p className="text-sm text-slate-500">Validating…</p>}
+        {loading && <LoadingMessage />}
 
         {result && !loading && (
           <>

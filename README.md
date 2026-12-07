@@ -101,7 +101,36 @@ cd backend
 python -c "import json; from fastapi.testclient import TestClient; from app.main import app, get_today; from tests.factories import TODAY; app.dependency_overrides[get_today] = lambda: TODAY; print(json.dumps(TestClient(app).get('/api/demo').json(), indent=2))" > ../frontend/src/demo/demoResponse.json
 ```
 
+**Full app online:** deploy the backend (see below) and add its URL as the repository variable `API_URL`. The next deploy uses the live backend instead of the saved results.
+
 **Deployment:** on every push to `main`, GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs the backend and frontend tests, builds the demo and publishes it to GitHub Pages. If any test fails, nothing is deployed.
+
+## Deploy the backend (Render)
+
+Any Python host works. These are the settings for a Render **Web Service** (free instance type):
+
+| Setting | Value |
+|---|---|
+| Root Directory | `backend` |
+| Runtime | Python 3 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/api/health` |
+
+Environment variables (set them in the Render dashboard, never in the code):
+
+| Variable | Value |
+|---|---|
+| `GEMINI_API_KEY` | Your key from Google AI Studio |
+| `ALLOWED_ORIGINS` | `https://<your-user>.github.io` (no path, no trailing slash) |
+| `PYTHON_VERSION` | `3.13.1`, or another 3.10+ version Render supports |
+
+Then add the backend URL (for example `https://<service>.onrender.com`, no trailing slash) as the repository variable `API_URL` in GitHub (**Settings → Secrets and variables → Actions → Variables**) and re-run the workflow.
+
+Notes:
+
+- Free instances sleep when idle, so the first request can take up to a minute. The app explains this while it loads.
+- Anyone with the link can use the AI button, and it uses your Gemini free-tier quota. Keep the key's Google project **without billing**, so the worst case is reaching the free limit, not a bill. Do not add `ANTHROPIC_API_KEY` to a public server.
 
 ## Tech stack
 

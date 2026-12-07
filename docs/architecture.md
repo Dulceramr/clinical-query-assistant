@@ -1,0 +1,92 @@
+# Architecture
+
+Clinical Query Assistant helps Clinical Research Associates (CRAs) review clinical trial data: it finds inconsistencies, groups them by severity and drafts neutral queries for the sites.
+
+All data in this project is **synthetic**.
+
+## Overview
+
+```
+React (Vite + Tailwind)  ── HTTP / JSON ──>  FastAPI (Python)
+  table, filters, detail,                      ├─ csv_loader    reads and checks the CSV (pandas)
+  ranges editor, CSV export,                   ├─ validator     rules for each patient
+  AI drafts panel                              ├─ dataset       rules across patients (duplicate IDs)
+                                               ├─ rules_config  configurable vital sign ranges
+                                               └─ ai_service ─> ai_providers (Google Gemini or Anthropic Claude)
+```
+
+### Backend (`backend/app/`)
+
+Each module has one job:
+
+| Module | Responsibility |
+|---|---|
+| `csv_loader.py` | Reads the upload with pandas (`dtype=str`, UTF-8 with or without BOM). Rejects empty, binary, non-UTF-8 files and missing columns with clear messages. |
+| `validator.py` | Validates one patient in three steps: **missing data → value format → clinical rules**. Returns issues and a summary (status and filter flags). |
+| `dataset.py` | Rules that need the whole file, such as duplicate patient IDs. |
+| `rules_config.py` | `VitalRange` (critical min ≤ normal min ≤ normal max ≤ critical max) and the default ranges. Ranges can be changed per study. |
+| `schemas.py` | Pydantic models: the API contract. |
+| `main.py` | FastAPI endpoints, upload limit (1 MB), CORS, HTTP status codes (413, 415, 422, 502, 503). |
+| `ai_service.py` | Prompt, JSON output schema, and the "no issues, no AI call" shortcut. |
+| `ai_providers.py` | Gemini and Claude behind the same `generate()` interface, with clear error messages. |
+
+Every issue has a **severity** (`critical` or `warning`) and a **category** (`missing_data` or `invalid_data`). The rules are documented in [validation-rules.md](validation-rules.md).
+
+### Frontend (`frontend/src/`)
+
+- **Pure logic** in plain modules, easy to test: `filters.js`, `ranges.js`, `storage.js` (saved ranges in `localStorage`), `exportCsv.js`, `api.js`.
+- **Small components**: `UploadPanel`, `FilterBar`, `PatientTable`, `PatientDetail` (a bottom sheet on mobile), `RangesEditor`, `ExportButton`, `AiQueriesPanel`, `LoadingMessage`.
+- `App.jsx` holds the state and connects everything.
+
+### AI
+
+- Gemini (free tier) and Claude get the **same instructions and must return the same JSON schema**, so the rest of the app does not know which one answered.
+- API keys live **only on the server**. The browser can only pick a provider the server has a key for (`GET /api/ai/providers`), never an arbitrary model.
+- Only patients with issues are sent (max 30). If there are no issues, there is no AI call.
+- The output is a **draft**: a person reviews every query before sending it.
+
+## Features
+
+1. Validation rules: ISO 8601 dates, birth date in the future, visits out of order, vital signs out of range, diastolic not below systolic, duplicate IDs.
+2. Missing data detection, with a visible notice.
+3. Filters: All, Clean, Missing data, Errors, Needs review.
+4. CSV upload, checked in the browser and on the server.
+5. Responsive dashboard.
+6. Ranges that can be changed per study and are saved in the browser.
+7. CSV export with **formula injection protection** (OWASP).
+8. AI query drafts in neutral, non-leading language (GCP style).
+9. Online demo on GitHub Pages, tested and deployed automatically.
+
+## How it was built: test-driven development (TDD)
+
+Every feature followed **red → green → refactor**:
+
+1. **Red:** write a test for the behavior first. It fails, because the code does not exist yet.
+2. **Green:** write the smallest code that makes it pass.
+3. **Refactor:** clean up the code, with the tests as a safety net.
+
+Kinds of tests:
+
+- **Boundary values:** for example heart rate 100 vs 101, with `pytest.mark.parametrize`.
+- **"Try to break it" tests:** empty, binary and oversized files, impossible dates, text in number fields, formula injection.
+- **Golden test:** the sample CSV must always give exactly the same results.
+- **User-level tests** (React Testing Library): "I click *Errors* and see 7 patients."
+- **Fakes instead of real services:** "today" is a parameter, and AI tests use fake clients, so tests are repeatable and never call a paid API.
+- **Contract test:** the saved results used by the online demo must match the real API.
+
+About 145 backend tests (pytest) and 100 frontend tests (Vitest) run on every push.
+
+## Security and privacy decisions
+
+- Synthetic data only, with notices in the app.
+- API keys only in server environment variables, never in the code or the browser.
+- Server-side whitelist of AI providers.
+- Upload size limit in the browser and on the server.
+- CORS limited to the known frontend origins (`ALLOWED_ORIGINS`).
+- CSV export cells that start with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'`, so spreadsheets do not run them as formulas.
+
+## Deployment
+
+- **GitHub Actions** ([ci.yml](../.github/workflows/ci.yml)) runs both test suites on every push and pull request. The site is deployed to GitHub Pages only from `main` and only if every test passed.
+- **Frontend:** GitHub Pages. Without a backend URL it is an online demo with saved sample results. With the repository variable `API_URL` it uses the live backend.
+- **Backend:** any Python host, such as Render. See the README.

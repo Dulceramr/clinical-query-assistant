@@ -1,5 +1,6 @@
 // Talks to the FastAPI backend. The URL can be changed with VITE_API_URL.
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+// `||` and not `??`: in CI an unset variable arrives as an empty string.
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 export const MAX_UPLOAD_BYTES = 1024 * 1024 // 1 MB, same limit as the backend
 
 export class ApiError extends Error {}
