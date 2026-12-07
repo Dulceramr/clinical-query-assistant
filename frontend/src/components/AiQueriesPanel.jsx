@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { draftQueries } from '../api'
 
-export default function AiQueriesPanel({ patients }) {
+export default function AiQueriesPanel({ patients, onResult }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -11,7 +11,9 @@ export default function AiQueriesPanel({ patients }) {
     setLoading(true)
     setError(null)
     try {
-      setResult(await draftQueries(patients))
+      const drafted = await draftQueries(patients)
+      setResult(drafted)
+      onResult?.(drafted)
     } catch (err) {
       setError(err.message)
     } finally {

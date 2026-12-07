@@ -7,7 +7,7 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 
 ## Validation rules
 
-All rules, ranges and severity levels are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.
+All rules, ranges, severity levels and the CSV export format are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.
 
 ## Run the backend
 

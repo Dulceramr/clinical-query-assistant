@@ -129,3 +129,20 @@ Only the vital signs you send are changed; the others keep their defaults. Every
 **In code:** ranges live in `backend/app/rules_config.py`, and `validate_patient(..., vital_ranges=...)` accepts custom ones.
 
 Invalid ranges (unknown vital sign, values not in order, infinity or NaN) are rejected with a clear error.
+
+## Exporting results
+
+**Export CSV** downloads what is on screen (the current filter) as a query log: one row per issue, and one row saying "No issues found" for each clean patient.
+
+| Column | Content |
+|---|---|
+| Row, Patient ID, Patient status | Where to find the patient in the original file |
+| Severity, Category, Rule, Issue | The issue found |
+| Draft query (AI) | The AI draft for that patient, if drafts were generated |
+| Ranges | `Default`, or every custom range written out, so each result can be traced back to its ranges |
+
+The file is safe to open in Excel:
+
+- **CSV injection protection:** a cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe, so Excel shows it as text instead of running it as a formula (OWASP recommendation). For example, a Patient ID of `=HYPERLINK(...)` is exported as `'=HYPERLINK(...)`.
+- **UTF-8 with BOM**, so accents and `°C` display correctly.
+- Values with commas, quotes or line breaks are quoted (RFC 4180).

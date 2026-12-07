@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { fetchDemo, validateFile } from './api'
 import { filterPatients } from './filters'
 import AiQueriesPanel from './components/AiQueriesPanel'
+import ExportButton from './components/ExportButton'
 import FilterBar from './components/FilterBar'
 import PatientDetail from './components/PatientDetail'
 import PatientTable from './components/PatientTable'
@@ -21,6 +22,8 @@ export default function App() {
   const [customRanges, setCustomRanges] = useState(null)
   // The last data that loaded (demo or a file), so new ranges can re-validate it.
   const [source, setSource] = useState(null)
+  // AI drafts for the current data, so they can be included in the export.
+  const [aiQueries, setAiQueries] = useState([])
 
   async function run(nextSource, ranges) {
     setLoading(true)
@@ -34,6 +37,7 @@ export default function App() {
       setFilter('all')
       setSelectedRow(null)
       setLoadCount((n) => n + 1)
+      setAiQueries([])
     } catch (err) {
       setError(err.message)
     } finally {
@@ -90,11 +94,14 @@ export default function App() {
                 active={filter}
                 onChange={(id) => { setFilter(id); setSelectedRow(null) }}
               />
-              {result.custom_ranges && (
-                <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
-                  Custom ranges applied
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {result.custom_ranges && (
+                  <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+                    Custom ranges applied
+                  </span>
+                )}
+                <ExportButton result={result} patients={visiblePatients} filter={filter} aiQueries={aiQueries} />
+              </div>
             </div>
             <div className="grid gap-5 lg:grid-cols-3">
               <div className="lg:col-span-2">
@@ -102,7 +109,7 @@ export default function App() {
               </div>
               {selectedPatient && <PatientDetail patient={selectedPatient} onClose={closeDetail} />}
             </div>
-            <AiQueriesPanel key={loadCount} patients={result.patients} />
+            <AiQueriesPanel key={loadCount} patients={result.patients} onResult={(r) => setAiQueries(r.queries)} />
           </>
         )}
       </main>
