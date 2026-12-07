@@ -10,6 +10,7 @@ let fetchMock
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
 
 beforeEach(() => {
+  localStorage.clear()
   fetchMock = vi.fn((url, options) => {
     if (url.endsWith('/api/vital-ranges')) return ok(defaults)
     const custom = options?.method === 'POST'
@@ -103,4 +104,45 @@ test('reset goes back to the defaults', async () => {
   expect(options?.method ?? 'GET').toBe('GET')   // defaults: plain demo request
   expect(await screen.findByRole('table', { name: /patients/i })).toBeInTheDocument()
   expect(screen.queryByText(/custom ranges applied/i)).not.toBeInTheDocument()
+})
+
+// --- Saved ranges (localStorage) ---
+
+async function applyHeartRateMax(user, value) {
+  const editor = await openEditor(user)
+  const field = await within(editor).findByLabelText('Heart rate normal max')
+  await user.clear(field)
+  await user.type(field, value)
+  await user.click(within(editor).getByRole('button', { name: /apply/i }))
+  return editor
+}
+
+test('applied ranges are still there after closing and reopening the app', async () => {
+  localStorage.clear()
+  const user = userEvent.setup()
+  const { unmount } = render(<App />)
+  await applyHeartRateMax(user, '130')
+  unmount()
+
+  render(<App />)                                     // like opening the app again
+  expect(screen.getByRole('button', { name: /customize ranges \(custom\)/i })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /try with sample data/i }))
+  await screen.findByRole('table', { name: /patients/i })
+  expect(JSON.parse(demoCalls().at(-1)[1].body).vital_ranges.heart_rate.normal_max).toBe(130)
+
+  const editor = await openEditor(user)
+  expect(await within(editor).findByLabelText('Heart rate normal max')).toHaveValue(130)
+  expect(within(editor).getByText(/saved in this browser/i)).toBeInTheDocument()
+})
+
+test('reset also forgets the saved ranges', async () => {
+  localStorage.clear()
+  const user = userEvent.setup()
+  const { unmount } = render(<App />)
+  const editor = await applyHeartRateMax(user, '130')
+  await user.click(within(editor).getByRole('button', { name: /reset to defaults/i }))
+  unmount()
+
+  render(<App />)
+  expect(screen.getByRole('button', { name: /^.?\s*customize ranges$/i })).toBeInTheDocument()
 })

@@ -60,6 +60,12 @@ export default function RangesEditor({ applied, onApply, disabled }) {
             for review; values outside the critical limits must be queried.
           </p>
 
+          {applied && (
+            <p className="mt-2 text-xs text-violet-700">
+              Custom ranges are saved in this browser. Reset to defaults to remove them.
+            </p>
+          )}
+
           {loadError && <p role="alert" className="mt-3 text-sm text-rose-700">{loadError}</p>}
           {!form && !loadError && <p className="mt-3 text-sm text-slate-500">Loading…</p>}
 

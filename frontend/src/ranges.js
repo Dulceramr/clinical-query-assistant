@@ -1,4 +1,6 @@
 // Helpers for the "Customize ranges" form. Inputs hold text; the API wants numbers.
+// Same vital signs as the backend (backend/app/rules_config.py).
+export const VITAL_FIELDS = ['systolic_bp', 'diastolic_bp', 'heart_rate', 'temperature']
 export const RANGE_KEYS = ['critical_min', 'normal_min', 'normal_max', 'critical_max']
 export const RANGE_KEY_LABELS = {
   critical_min: 'critical min',

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { fetchDemo, validateFile } from './api'
 import { filterPatients } from './filters'
+import { loadSavedRanges, saveRanges } from './storage'
 import AiQueriesPanel from './components/AiQueriesPanel'
 import ExportButton from './components/ExportButton'
 import FilterBar from './components/FilterBar'
@@ -19,7 +20,8 @@ export default function App() {
   // Increases on every load, so the AI panel starts fresh for new data.
   const [loadCount, setLoadCount] = useState(0)
   // null = default ranges. Otherwise { heart_rate: { critical_min, ... }, ... }
-  const [customRanges, setCustomRanges] = useState(null)
+  // Starts with the ranges saved in this browser, if any.
+  const [customRanges, setCustomRanges] = useState(loadSavedRanges)
   // The last data that loaded (demo or a file), so new ranges can re-validate it.
   const [source, setSource] = useState(null)
   // AI drafts for the current data, so they can be included in the export.
@@ -47,6 +49,7 @@ export default function App() {
 
   function applyRanges(ranges) {
     setCustomRanges(ranges)
+    saveRanges(ranges)
     if (source) run(source, ranges)
   }
 
