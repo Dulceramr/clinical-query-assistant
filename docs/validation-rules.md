@@ -35,6 +35,23 @@ Required fields: Patient ID, birth date, Visit 1 date, systolic BP, diastolic BP
 A value counts as missing when it is absent, empty, only spaces, or `NaN` (how pandas shows an empty CSV cell).
 Missing fields are checked first. The other rules only validate the fields that are present, so a missing value is reported once and never breaks another rule.
 
+## Value formats
+
+CSV files contain text, so every value is converted before the clinical rules run.
+
+| Rule | Level | Notes |
+|---|---|---|
+| `INVALID_FORMAT_<FIELD>` for dates | 🔴 Critical | Dates must use ISO format `YYYY-MM-DD`. Other formats are not guessed: `03/04/2025` could be March 4 or April 3 |
+| `INVALID_FORMAT_<FIELD>` for vital signs | 🔴 Critical | The value must be a number (e.g. `seventy`, `72 bpm`, `nan` or `inf` are rejected) |
+
+A value with a wrong format is reported once and skipped by the other rules.
+
+## Dataset rules
+
+| Rule | Level | Notes |
+|---|---|---|
+| `DUPLICATE_PATIENT_ID` | 🔴 Critical | The same Patient ID appears in more than one row. Every copy is flagged. Missing IDs are not counted as duplicates |
+
 ## Date rules
 
 | Rule | Level | Notes |
@@ -64,6 +81,17 @@ Example for systolic BP: 69 → 🔴, 70 → ⚠️, 89 → ⚠️, 90 → 🟢,
 | Rule | Level | Notes |
 |---|---|---|
 | `DIASTOLIC_NOT_BELOW_SYSTOLIC` | 🔴 Critical | Diastolic ≥ systolic is not physiologically possible. Usually the values were swapped during data entry (80/120 instead of 120/80) |
+
+## CSV file requirements
+
+- Encoding: **UTF-8** (in Excel: *Save As* > *CSV UTF-8*)
+- Required columns (case and spaces are ignored): `Patient_ID`, `Birth_Date`, `Visit_1_Date`, `Visit_2_Date`, `Systolic_BP`, `Diastolic_BP`, `Heart_Rate`, `Temperature`
+- Extra columns are allowed and ignored
+- Values are read as text, so IDs like `001` keep their leading zeros
+
+If the file cannot be used at all (empty, wrong encoding, missing columns, no rows, not a CSV), the user gets a clear message instead of a crash.
+
+Demo file: [`backend/data/mock_data.csv`](../backend/data/mock_data.csv). Each row was designed for one scenario, and a test checks the expected result for every row.
 
 ## Patient summary and dashboard filters
 
