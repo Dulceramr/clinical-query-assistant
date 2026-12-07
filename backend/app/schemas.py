@@ -1,5 +1,5 @@
 """Shape of the JSON the API returns. FastAPI also uses these for the /docs page."""
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class IssueOut(BaseModel):
@@ -33,3 +33,19 @@ class SummaryOut(BaseModel):
 class ValidationResponse(BaseModel):
     summary: SummaryOut
     patients: list[PatientOut]
+
+
+class DraftQueriesRequest(BaseModel):
+    patients: list[PatientOut] = Field(max_length=5000)
+
+
+class DraftedQuery(BaseModel):
+    row: int
+    patient_id: str
+    query: str
+
+
+class DraftQueriesResponse(BaseModel):
+    summary: str
+    queries: list[DraftedQuery]
+    model: str

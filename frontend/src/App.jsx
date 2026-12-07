@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { fetchDemo, validateFile } from './api'
 import { filterPatients } from './filters'
+import AiQueriesPanel from './components/AiQueriesPanel'
 import FilterBar from './components/FilterBar'
 import PatientDetail from './components/PatientDetail'
 import PatientTable from './components/PatientTable'
@@ -13,6 +14,8 @@ export default function App() {
   const [filter, setFilter] = useState('all')
   // Selected by row number, because patient IDs can be duplicated.
   const [selectedRow, setSelectedRow] = useState(null)
+  // Increases on every load, so the AI panel starts fresh for new data.
+  const [loadCount, setLoadCount] = useState(0)
 
   async function load(getResult) {
     setLoading(true)
@@ -21,6 +24,7 @@ export default function App() {
       setResult(await getResult())
       setFilter('all')
       setSelectedRow(null)
+      setLoadCount((n) => n + 1)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -75,6 +79,7 @@ export default function App() {
               </div>
               {selectedPatient && <PatientDetail patient={selectedPatient} onClose={closeDetail} />}
             </div>
+            <AiQueriesPanel key={loadCount} patients={result.patients} />
           </>
         )}
       </main>

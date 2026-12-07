@@ -11,9 +11,14 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+import anthropic
+
+from app.ai_service import AIServiceError, draft_queries
 from app.csv_loader import CSVFormatError, load_patients
 from app.dataset import PatientResult, validate_dataset
-from app.schemas import PatientOut, SummaryOut, ValidationResponse
+from app.schemas import (
+    DraftQueriesRequest, DraftQueriesResponse, PatientOut, SummaryOut, ValidationResponse,
+)
 
 MAX_UPLOAD_BYTES = 1 * 1024 * 1024   # 1 MB: thousands of patient rows
 MOCK_CSV = Path(__file__).parent.parent / "data" / "mock_data.csv"
@@ -37,6 +42,16 @@ app.add_middleware(
 def get_today() -> date:
     """Tests replace this with a fixed date (dependency injection)."""
     return date.today()
+
+
+def get_ai_client():
+    """The Claude API client. Tests replace it with a fake one."""
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        raise HTTPException(
+            status_code=503,
+            detail="AI features are not configured on this server (missing ANTHROPIC_API_KEY).",
+        )
+    return anthropic.Anthropic()
 
 
 @app.get("/api/health")
@@ -64,6 +79,16 @@ async def validate_file(file: UploadFile, today: date = Depends(get_today)):
 def demo(today: date = Depends(get_today)):
     """Results for the built-in synthetic demo file, no upload needed."""
     return _validate_bytes(MOCK_CSV.read_bytes(), today)
+
+
+@app.post("/api/draft-queries", response_model=DraftQueriesResponse)
+def draft_queries_endpoint(body: DraftQueriesRequest, client=Depends(get_ai_client)):
+    """Use AI to draft a data quality summary and one query per patient with issues."""
+    patients = [p.model_dump() for p in body.patients]
+    try:
+        return draft_queries(client, patients)
+    except AIServiceError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from None
 
 
 def _validate_bytes(data: bytes, today: date) -> ValidationResponse:

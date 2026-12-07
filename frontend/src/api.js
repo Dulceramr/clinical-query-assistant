@@ -40,3 +40,12 @@ async function request(path, options) {
   }
   return body
 }
+
+/** Asks the backend to draft queries with AI. Sends the validation results back. */
+export function draftQueries(patients) {
+  return request('/api/draft-queries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ patients }),
+  })
+}

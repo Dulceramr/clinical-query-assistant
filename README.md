@@ -24,6 +24,22 @@ Then open **http://localhost:8000/docs** to try the API from your browser.
 | `GET /api/health` | Checks that the API is running |
 | `POST /api/validate` | Upload a CSV file (max 1 MB) and get every issue found |
 | `GET /api/demo` | Results for the built-in synthetic demo file |
+| `POST /api/draft-queries` | AI drafts a data quality summary and one query per patient with issues |
+
+### Turn on the AI feature (optional)
+
+The app works without AI. To enable **Draft queries with AI**, create an API key in the [Claude Console](https://console.anthropic.com), **set a monthly spend limit there**, and start the backend with it:
+
+```bash
+export ANTHROPIC_API_KEY="your-key"           # never commit this key
+export CLAUDE_MODEL="claude-haiku-5-5"        # optional, default: claude-opus-5-5
+uvicorn app.main:app --reload
+```
+
+- The key stays on the backend. The browser never sees it.
+- Only patients with issues are sent (max 30 per request), and nothing is sent if every patient is clean.
+- AI output is a **draft**: a person must review every query before sending it to a site.
+- Data is sent to Anthropic's API, so use synthetic data only.
 
 ## Run the frontend
 
@@ -47,4 +63,5 @@ cd frontend && npm test       # frontend: Vitest + React Testing Library
 ## Tech stack
 
 - **Backend:** Python, FastAPI, pandas, pytest
+- **AI:** Claude API (Anthropic Python SDK) with structured JSON output
 - **Frontend:** React, Vite, Tailwind CSS, Vitest, React Testing Library
