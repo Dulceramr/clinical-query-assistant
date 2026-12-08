@@ -9,12 +9,11 @@ Choose with environment variables:
 import json
 import os
 
-import anthropic
-import httpx
-from google import genai
-from google.genai import errors as genai_errors
-
 from app.ai_service import AIServiceError
+
+# The AI libraries (anthropic, google-genai) are imported inside the functions
+# that use them, not here: they are big, and loading them at startup made the
+# server too slow to start on free hosting. See tests/test_startup.py.
 
 PROVIDERS = {
     # Listed in order of preference when AI_PROVIDER is not set (free tier first).
@@ -44,6 +43,9 @@ def model_for(provider_id: str, env=os.environ) -> str:
 
 def build_provider(provider_id: str):
     """Creates the real provider with its API key from the environment."""
+    import anthropic
+    from google import genai
+
     info = PROVIDERS[provider_id]
     key = os.environ[info["key_env"]]
     if provider_id == "gemini":
@@ -72,6 +74,7 @@ class ClaudeProvider:
         self.client, self.model = client, model
 
     def generate(self, system: str, prompt: str, schema: dict) -> dict:
+        import anthropic
         request = {
             "model": self.model,
             "max_tokens": 8000,
@@ -116,6 +119,8 @@ class GeminiProvider:
         self.client, self.model = client, model
 
     def generate(self, system: str, prompt: str, schema: dict) -> dict:
+        import httpx
+        from google.genai import errors as genai_errors
         try:
             response = self.client.models.generate_content(
                 model=self.model,
