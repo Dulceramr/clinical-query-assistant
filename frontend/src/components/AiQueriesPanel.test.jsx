@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AiQueriesPanel from './AiQueriesPanel'
@@ -96,4 +96,61 @@ test('says which provider and model wrote the drafts', async () => {
 test('warns that data goes to an external provider', () => {
   render(<AiQueriesPanel patients={demoResponse.patients} />)
   expect(screen.getByText(/external ai provider/i)).toBeInTheDocument()
+})
+
+describe('access codes', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  test('asks for an access code when the server needs one, then retries with it', async () => {
+    fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'A valid access code is needed to use AI drafts on this server.' }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve(AI_RESULT) })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(<AiQueriesPanel patients={demoResponse.patients} />)
+
+    await clickDraft(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/access code is needed/i)
+    await user.type(await screen.findByLabelText(/access code/i), 'acme-ana')
+    await user.click(screen.getByRole('button', { name: /use code/i }))
+
+    expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
+    expect(fetchMock.mock.calls[1][1].headers['X-Access-Code']).toBe('acme-ana')
+    expect(screen.queryByLabelText(/access code/i)).not.toBeInTheDocument()
+  })
+
+  test('sends the code from the link automatically', async () => {
+    window.history.replaceState(null, '', '/?code=acme-ana')
+    const user = userEvent.setup()
+    render(<AiQueriesPanel patients={demoResponse.patients} />)
+
+    await clickDraft(user)
+
+    expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
+    expect(fetchMock.mock.calls[0][1].headers['X-Access-Code']).toBe('acme-ana')
+  })
+
+  test('shows the daily limit message from the server', async () => {
+    respondWith(429, { detail: 'This access code reached its AI daily limit. Please try again tomorrow.' })
+    const user = userEvent.setup()
+    render(<AiQueriesPanel patients={demoResponse.patients} />)
+
+    await clickDraft(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/try again tomorrow/i)
+    expect(screen.queryByLabelText(/access code/i)).not.toBeInTheDocument()
+  })
+})
+
+test('says when a typed access code is not valid', async () => {
+  respondWith(401, { detail: 'A valid access code is needed to use AI drafts on this server.' })
+  const user = userEvent.setup()
+  render(<AiQueriesPanel patients={demoResponse.patients} />)
+
+  await clickDraft(user)
+  await user.type(await screen.findByLabelText(/access code/i), 'guess')
+  await user.click(screen.getByRole('button', { name: /use code/i }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/that access code is not valid/i)
 })

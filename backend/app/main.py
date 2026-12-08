@@ -4,15 +4,17 @@ Run locally:  uvicorn app.main:app --reload
 Interactive docs: http://localhost:8000/docs
 """
 import json
+import logging
 import os
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import TypeAdapter, ValidationError
 
+from app.ai_access import AccessDenied, AIAccessGuard
 from app.ai_providers import (
     PROVIDERS, build_provider, configured_provider_ids, default_provider_id, model_for,
 )
@@ -57,6 +59,23 @@ def get_configured_providers() -> list[str]:
 def get_provider_factory():
     """Creates a real AI provider by id. Tests replace it with fake providers."""
     return build_provider
+
+
+# One guard for the whole server, so the counters are shared by every request.
+AI_GUARD = AIAccessGuard.from_env(os.environ)
+# Shows "AI draft request" lines in the server logs (for example in Render), so you
+# can see which access code was used.
+logger = logging.getLogger("clinical_query_assistant")
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+    logger.addHandler(_handler)
+
+
+def get_ai_guard() -> AIAccessGuard:
+    """Access codes and daily limits for AI. Tests replace it with a fresh guard."""
+    return AI_GUARD
 
 
 @app.get("/api/health")
@@ -118,8 +137,14 @@ def draft_queries_endpoint(
     body: DraftQueriesRequest,
     configured: list[str] = Depends(get_configured_providers),
     make_provider=Depends(get_provider_factory),
+    guard: AIAccessGuard = Depends(get_ai_guard),
+    today: date = Depends(get_today),
+    access_code: str | None = Header(default=None, alias="X-Access-Code", max_length=100),
 ):
-    """Use AI to draft a data quality summary and one query per patient with issues."""
+    """Use AI to draft a data quality summary and one query per patient with issues.
+
+    If the server has access codes (AI_ACCESS_CODES), send one in the X-Access-Code header.
+    """
     if not configured:
         raise HTTPException(
             status_code=503,
@@ -136,6 +161,15 @@ def draft_queries_endpoint(
         )
 
     patients = [p.model_dump() for p in body.patients]
+    try:
+        guard.check_code(access_code)
+        # Clean data needs no AI call, so it does not use the quota.
+        if any(p["issues"] for p in patients):
+            guard.count(access_code, today)
+            logger.info("AI draft request: provider=%s code=%s", provider_id, access_code or "-")
+    except AccessDenied as denied:
+        raise HTTPException(status_code=denied.status_code, detail=denied.message) from None
+
     try:
         return draft_queries(make_provider(provider_id), patients)
     except AIServiceError as error:

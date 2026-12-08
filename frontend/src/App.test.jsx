@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { MAX_UPLOAD_BYTES } from './api'
+import { ACCESS_CODE_KEY } from './accessCode'
 import demoResponse from './demo/demoResponse.json'
 
 let fetchMock
@@ -143,4 +144,15 @@ test('shows the server error message', async () => {
   await user.click(screen.getByRole('button', { name: /try with sample data/i }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('The file is empty.')
+})
+
+test('takes the access code from the link as soon as the app opens and hides it', () => {
+  localStorage.clear()
+  window.history.replaceState(null, '', '/?code=acme-ana')
+
+  render(<App />)
+
+  expect(window.location.search).toBe('')
+  expect(localStorage.getItem(ACCESS_CODE_KEY)).toBe('acme-ana')
+  window.history.replaceState(null, '', '/')
 })

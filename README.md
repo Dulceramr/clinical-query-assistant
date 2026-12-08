@@ -57,6 +57,9 @@ Optional settings:
 
 | Variable | What it does |
 |---|---|
+| `AI_ACCESS_CODES` | Comma-separated access codes, e.g. `acme-ana,interview-2026`. If set, AI requests need one of them in the `X-Access-Code` header. Use one code per person you share the app with. |
+| `AI_DAILY_LIMIT` | AI requests per day for the whole server (default `50`) |
+| `AI_DAILY_LIMIT_PER_CODE` | AI requests per day for each access code (default `10`) |
 | `AI_PROVIDER` | Default provider when both keys are set: `gemini` or `claude` (otherwise Gemini is used first) |
 | `GEMINI_MODEL`, `CLAUDE_MODEL` | Use a different model, e.g. `GEMINI_MODEL=gemini-3.8-flash` (also on the free tier) or `CLAUDE_MODEL=claude-haiku-5-5`. Gemini 4 Carbon and Neon are paid-only. |
 
@@ -124,13 +127,16 @@ Environment variables (set them in the Render dashboard, never in the code):
 | `GEMINI_API_KEY` | Your key from Google AI Studio |
 | `ALLOWED_ORIGINS` | `https://<your-user>.github.io` (no path, no trailing slash) |
 | `PYTHON_VERSION` | `3.13.1`, or another 3.10+ version Render supports |
+| `AI_ACCESS_CODES` | One code per recruiter or interview, e.g. `acme-ana,interview-2026` |
 
 Then add the backend URL (for example `https://<service>.onrender.com`, no trailing slash) as the repository variable `API_URL` in GitHub (**Settings → Secrets and variables → Actions → Variables**) and re-run the workflow.
 
 Notes:
 
 - Free instances sleep when idle, so the first request can take up to a minute. The app explains this while it loads.
-- Anyone with the link can use the AI button, and it uses your Gemini free-tier quota. Keep the key's Google project **without billing**, so the worst case is reaching the free limit, not a bill. Do not add `ANTHROPIC_API_KEY` to a public server.
+- **Protect the AI quota:** with `AI_ACCESS_CODES`, only people with a code can use AI drafts, and each code has a daily limit. Share a link like `https://<your-user>.github.io/clinical-query-assistant/?code=acme-ana`: the app remembers the code and hides it from the address bar. The server logs show which code was used (`AI draft request: ... code=acme-ana`). To remove a code, delete it from the variable.
+- Counters are kept in memory, so they start again when the server restarts (for example after sleeping).
+- Keep the key's Google project **without billing**, so the worst case is reaching the free limit, not a bill. Do not add `ANTHROPIC_API_KEY` to a public server.
 
 ## Tech stack
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { draftQueries } from '../api'
+import { readAccessCode, saveAccessCode } from '../accessCode'
 
 const PROVIDER_LABELS = { gemini: 'Google Gemini', claude: 'Anthropic Claude' }
 
@@ -8,19 +9,34 @@ export default function AiQueriesPanel({ patients, onResult, available = true })
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const [copiedRow, setCopiedRow] = useState(null)
+  // Only needed on a public server with access codes (from the link or typed).
+  const [accessCode, setAccessCode] = useState(readAccessCode)
+  const [askForCode, setAskForCode] = useState(false)
+  const [codeInput, setCodeInput] = useState('')
 
-  async function handleDraft() {
+  async function handleDraft(code = accessCode) {
     setLoading(true)
     setError(null)
     try {
-      const drafted = await draftQueries(patients)
+      const drafted = await draftQueries(patients, code)
       setResult(drafted)
+      setAskForCode(false)
       onResult?.(drafted)
     } catch (err) {
-      setError(err.message)
+      if (err.status === 401) setAskForCode(true)
+      setError(err.status === 401 && code ? 'That access code is not valid.' : err.message)
     } finally {
       setLoading(false)
     }
+  }
+
+  function submitCode(event) {
+    event.preventDefault()
+    const code = codeInput.trim()
+    if (!code) return
+    saveAccessCode(code)
+    setAccessCode(code)
+    handleDraft(code)
   }
 
   async function copy(query) {
@@ -41,7 +57,7 @@ export default function AiQueriesPanel({ patients, onResult, available = true })
         </div>
         {available ? (<button
           type="button"
-          onClick={handleDraft}
+          onClick={() => handleDraft()}
           disabled={loading}
           className="shrink-0 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
         >
@@ -57,6 +73,29 @@ export default function AiQueriesPanel({ patients, onResult, available = true })
         <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
           {error}
         </p>
+      )}
+
+      {askForCode && (
+        <form onSubmit={submitCode} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div>
+            <label htmlFor="access-code" className="block text-sm font-medium text-slate-900">Access code</label>
+            <input
+              id="access-code"
+              value={codeInput}
+              onChange={(event) => setCodeInput(event.target.value)}
+              autoComplete="off"
+              maxLength={100}
+              className="mt-1 rounded-lg px-3 py-1.5 text-sm ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading || !codeInput.trim()}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+          >
+            Use code
+          </button>
+        </form>
       )}
 
       {result && (

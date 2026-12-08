@@ -3,7 +3,12 @@
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 export const MAX_UPLOAD_BYTES = 1024 * 1024 // 1 MB, same limit as the backend
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message, status = null) {
+    super(message)
+    this.status = status // HTTP status, or null if the server was not reached
+  }
+}
 
 /**
  * Online demo mode (GitHub Pages): there is no backend, so the app shows saved
@@ -66,17 +71,22 @@ async function request(path, options) {
   const body = await response.json().catch(() => null)
   if (!response.ok) {
     const detail = typeof body?.detail === 'string' ? body.detail : null
-    throw new ApiError(detail ?? `Request failed (HTTP ${response.status}).`)
+    throw new ApiError(detail ?? `Request failed (HTTP ${response.status}).`, response.status)
   }
   return body
 }
 
-/** Asks the backend to draft queries with AI. Sends the validation results back. */
-export async function draftQueries(patients) {
+/**
+ * Asks the backend to draft queries with AI. Sends the validation results back.
+ * `accessCode` is needed only if the server has access codes (a public demo).
+ */
+export async function draftQueries(patients, accessCode = null) {
   if (isStaticDemo()) throw needsBackend('AI drafting')
+  const headers = { 'Content-Type': 'application/json' }
+  if (accessCode) headers['X-Access-Code'] = accessCode
   return request('/api/draft-queries', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ patients }),
   })
 }

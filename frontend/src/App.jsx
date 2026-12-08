@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { readAccessCode } from './accessCode'
 import { fetchDemo, isStaticDemo, validateFile } from './api'
 import { filterPatients } from './filters'
 import { loadSavedRanges, saveRanges } from './storage'
@@ -31,6 +32,9 @@ export default function App() {
   const [source, setSource] = useState(null)
   // AI drafts for the current data, so they can be included in the export.
   const [aiQueries, setAiQueries] = useState([])
+
+  // A link like ?code=acme-ana: remember the code and hide it from the address bar right away.
+  useEffect(() => { readAccessCode() }, [])
 
   async function run(nextSource, ranges) {
     setLoading(true)

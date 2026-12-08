@@ -28,6 +28,7 @@ Each module has one job:
 | `schemas.py` | Pydantic models: the API contract. |
 | `main.py` | FastAPI endpoints, upload limit (1 MB), CORS, HTTP status codes (413, 415, 422, 502, 503). |
 | `ai_service.py` | Prompt, JSON output schema, and the "no issues, no AI call" shortcut. |
+| `ai_access.py` | Access codes (one per recruiter) and daily limits for AI requests, per code and per server. |
 | `ai_providers.py` | Gemini and Claude behind the same `generate()` interface, with clear error messages. |
 
 Every issue has a **severity** (`critical` or `warning`) and a **category** (`missing_data` or `invalid_data`). The rules are documented in [validation-rules.md](validation-rules.md).
@@ -35,7 +36,7 @@ Every issue has a **severity** (`critical` or `warning`) and a **category** (`mi
 ### Frontend (`frontend/src/`)
 
 - **Pure logic** in plain modules, easy to test: `filters.js`, `ranges.js`, `storage.js` (saved ranges in `localStorage`), `exportCsv.js`, `api.js`.
-- **Small components**: `UploadPanel`, `FilterBar`, `PatientTable`, `PatientDetail` (a bottom sheet on mobile), `RangesEditor`, `ExportButton`, `AiQueriesPanel`, `LoadingMessage`.
+- **Small components**: `UploadPanel`, `FilterBar`, `PatientTable`, `PatientDetail` (a bottom sheet on mobile), `RangesEditor`, `ExportButton`, `AiQueriesPanel`, `LoadingMessage`. `accessCode.js` reads an access code from the link (`?code=`) and hides it from the address bar.
 - `App.jsx` holds the state and connects everything.
 
 ### AI
@@ -81,6 +82,7 @@ About 145 backend tests (pytest) and 100 frontend tests (Vitest) run on every pu
 - Synthetic data only, with notices in the app.
 - API keys only in server environment variables, never in the code or the browser.
 - Server-side whitelist of AI providers.
+- AI access codes and daily limits (`429` when reached), so a public demo cannot use up the free AI quota. Clean data and rejected requests do not count. Codes are compared in constant time (`hmac.compare_digest`).
 - Upload size limit in the browser and on the server.
 - CORS limited to the known frontend origins (`ALLOWED_ORIGINS`).
 - CSV export cells that start with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'`, so spreadsheets do not run them as formulas.

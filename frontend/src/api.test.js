@@ -118,3 +118,22 @@ describe('online demo mode (no backend)', () => {
     await expect(call()).rejects.toThrow(/online demo/i)
   })
 })
+
+describe('draftQueries and access codes', () => {
+  test('sends the access code in a header', async () => {
+    const fetchMock = mockFetch(200, {})
+    await draftQueries([], 'acme-ana')
+    expect(fetchMock.mock.calls[0][1].headers['X-Access-Code']).toBe('acme-ana')
+  })
+
+  test('sends no access code header without a code', async () => {
+    const fetchMock = mockFetch(200, {})
+    await draftQueries([])
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('X-Access-Code')
+  })
+
+  test('errors keep the HTTP status, so the app can ask for a code on 401', async () => {
+    mockFetch(401, { detail: 'A valid access code is needed.' })
+    await expect(draftQueries([])).rejects.toMatchObject({ status: 401, message: 'A valid access code is needed.' })
+  })
+})

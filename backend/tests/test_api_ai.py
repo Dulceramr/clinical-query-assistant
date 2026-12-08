@@ -4,14 +4,24 @@ from fastapi.testclient import TestClient
 
 from app.ai_providers import default_provider_id
 from app.ai_service import AIServiceError
-from app.main import app, get_configured_providers, get_provider_factory
+from app.ai_access import AIAccessGuard
+from app.main import app, get_ai_guard, get_configured_providers, get_provider_factory, get_today
+from tests.factories import TODAY
 from tests.fakes import CLEAN, P007, FakeProvider
 
 
 @pytest.fixture
 def api():
+    # A fresh guard for every test, so counts never leak between tests.
+    use_guard(AIAccessGuard(codes=[], daily_limit=1000, per_code_daily_limit=1000))
+    app.dependency_overrides[get_today] = lambda: TODAY
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def use_guard(guard):
+    app.dependency_overrides[get_ai_guard] = lambda: guard
+    return guard
 
 
 def configure(provider_ids, error=None):
@@ -110,3 +120,69 @@ def test_ai_errors_become_502(api):
 
     assert response.status_code == 502
     assert "declined" in response.json()["detail"]
+
+
+# --- Access codes and daily limits (protect the free AI quota) ---
+
+def draft(api, code=None, patients=(P007,)):
+    headers = {"X-Access-Code": code} if code is not None else {}
+    return api.post("/api/draft-queries", json={"patients": list(patients)}, headers=headers)
+
+
+def test_with_access_codes_a_request_without_code_is_rejected(api):
+    used = configure(["gemini"])
+    use_guard(AIAccessGuard(codes=["acme-ana"], daily_limit=50, per_code_daily_limit=10))
+
+    response = draft(api)
+
+    assert response.status_code == 401
+    assert "access code" in response.json()["detail"].lower()
+    assert used == []  # the AI was never called
+
+
+def test_a_wrong_access_code_is_rejected(api):
+    configure(["gemini"])
+    use_guard(AIAccessGuard(codes=["acme-ana"], daily_limit=50, per_code_daily_limit=10))
+    assert draft(api, code="guess").status_code == 401
+
+
+def test_a_valid_access_code_works(api):
+    configure(["gemini"])
+    use_guard(AIAccessGuard(codes=["acme-ana"], daily_limit=50, per_code_daily_limit=10))
+    assert draft(api, code="acme-ana").status_code == 200
+
+
+def test_over_the_daily_limit_returns_429_without_calling_the_ai(api):
+    used = configure(["gemini"])
+    use_guard(AIAccessGuard(codes=["acme-ana"], daily_limit=50, per_code_daily_limit=2))
+
+    assert draft(api, code="acme-ana").status_code == 200
+    assert draft(api, code="acme-ana").status_code == 200
+    response = draft(api, code="acme-ana")
+
+    assert response.status_code == 429
+    assert "try again tomorrow" in response.json()["detail"].lower()
+    assert len(used) == 2
+
+
+def test_clean_data_does_not_use_the_quota(api):
+    configure(["gemini"])
+    use_guard(AIAccessGuard(codes=[], daily_limit=1, per_code_daily_limit=1))
+
+    assert draft(api, patients=[CLEAN]).status_code == 200  # no AI call needed
+    assert draft(api).status_code == 200                    # the one allowed AI call
+
+
+def test_a_rejected_provider_does_not_use_the_quota(api):
+    configure(["gemini"])
+    use_guard(AIAccessGuard(codes=[], daily_limit=1, per_code_daily_limit=1))
+
+    bad = api.post("/api/draft-queries", json={"patients": [P007], "provider": "claude"})
+    assert bad.status_code == 400
+    assert draft(api).status_code == 200
+
+
+def test_a_very_long_access_code_is_rejected(api):
+    configure(["gemini"])
+    use_guard(AIAccessGuard(codes=["acme-ana"], daily_limit=50, per_code_daily_limit=10))
+    assert draft(api, code="x" * 10_000).status_code in (401, 422)
