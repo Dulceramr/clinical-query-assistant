@@ -25,3 +25,10 @@ test('a link takes you straight to the sample data', () => {
   render(<Hero />)
   expect(screen.getByRole('link', { name: /start with sample data/i })).toHaveAttribute('href', '#start')
 })
+
+test('the photo of pills is decoration, so screen readers skip it', () => {
+  const { container } = render(<Hero />)
+  const photo = container.querySelector('img')
+  expect(photo).not.toBeNull()
+  expect(photo).toHaveAttribute('alt', '')
+})

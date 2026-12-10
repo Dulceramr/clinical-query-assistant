@@ -1,3 +1,5 @@
+import pills from '../assets/pills.webp'
+
 /**
  * The top of the page: a big poster-like title with a hand-drawn circle,
  * a green background that fades into cream, and one colored card per feature.
@@ -5,12 +7,19 @@
  */
 export default function Hero() {
   return (
-    <header className="hero-fade text-butter">
-      <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-butter/85">
+    <header className="hero-fade overflow-hidden text-butter">
+      <div className="relative mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
+        <img
+          src={pills}
+          alt=""
+          width="600"
+          height="900"
+          className="float-slow pointer-events-none absolute top-0 right-0 hidden h-[34rem] w-auto rotate-[8deg] drop-shadow-2xl lg:block xl:-right-6"
+        />
+        <p className="relative text-xs font-semibold uppercase tracking-[0.25em] text-butter/85">
           For clinical research associates
         </p>
-        <h1 className="mt-4 font-display text-[clamp(3rem,10vw,7.5rem)] font-extrabold leading-[0.88] tracking-tight">
+        <h1 className="relative mt-4 font-display text-[clamp(3rem,10vw,7.5rem)] font-extrabold leading-[0.88] tracking-tight">
           Clinical{' '}
           <Circled>
             <span className="font-serif font-normal italic">Query</span>
@@ -28,7 +37,7 @@ export default function Hero() {
           Start with sample data <span aria-hidden="true">↓</span>
         </a>
 
-        <ul aria-label="What it does" className="mt-12 grid gap-4 pb-4 sm:grid-cols-2 sm:pb-8">
+        <ul aria-label="What it does" className="relative mt-12 grid gap-4 pb-4 sm:grid-cols-2 sm:pb-8">
           <Card
             className="bg-matcha-800 text-butter"
             title="Spot every issue"
