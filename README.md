@@ -2,14 +2,62 @@
 
 [![Tests and deploy](https://github.com/Dulceramr/clinical-query-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Dulceramr/clinical-query-assistant/actions/workflows/ci.yml)
 
-**Online demo:** https://dulceramr.github.io/clinical-query-assistant/
+**Find the inconsistencies in clinical trial data and query the site in minutes, not hours.**
 
-A tool that helps Clinical Research Associates (CRAs) find inconsistencies in clinical trial data and draft queries for sites.
+A web app for Clinical Research Associates (CRAs): it checks a patient dataset against the study rules, shows every issue point by point, and prepares what the CRA sends next: a query for each field in the EDC, a follow-up email for the site and, when needed, an escalation to the medical monitor.
 
-> 🚧 Work in progress, built with test-driven development (TDD).
-> All patient data in this project is **synthetic**. No real patient data is used.
+### [▶ Try the online demo](https://dulceramr.github.io/clinical-query-assistant/)
 
-## EDC queries, one per field
+No sign-up and no install: click **Try with sample data**. All data in this project is **synthetic**.
+
+![The start page: a big title, and one colored card per feature](docs/images/hero.png)
+
+## The problem it solves
+
+After a monitoring visit or a data review, a CRA has to find every missing value, impossible date and out-of-range vital sign, then write a clear, neutral query for each one, and follow up with the site by email. Done by hand in a spreadsheet, that is slow and easy to get wrong. This app does the checking instantly and drafts the follow-up, so the CRA can spend the time on judgment instead of copy and paste.
+
+## What it does
+
+**1. Checks the data and explains each issue.** Upload a CSV (or use the sample). Every patient gets a status (clean, review or critical), and every issue is shown point by point with the value, a plain explanation, the ranges used and a recommended action.
+
+![Patient table with filters and the detail of patient P007](docs/images/review.png)
+
+**2. Prepares the queries.** A card for each patient to query. Each issue has a **Copy EDC query** button with a short, neutral query for that field: it states the fact and asks to check the source, never suggesting the answer. AI can also draft a query, but only when the CRA asks, one patient at a time.
+
+![Patient cards with issues, ranges and the EDC query text](docs/images/worklist.png)
+
+**3. Writes the emails.** A follow-up for the site and, only when there are critical values, an escalation to the medical monitor, in a "new message" window with To, Cc, subject and body ready to copy. Saved contacts and groups, and the CRA's own signature, fill in the rest.
+
+![Email window with recipients from a contact group](docs/images/emails.png)
+
+**4. Exports a query log.** One CSV with every issue and every AI draft, safe to open in Excel.
+
+## Design decisions
+
+- **Rules first, AI on demand.** The validation, the explanations, the EDC queries and the emails come from tested rules and templates: instant, free and always the same. AI is used only to draft wording, only when asked, and every draft is reviewed by the CRA.
+- **Privacy by design.** Patients appear by subject ID only. Contacts and the signature stay in the browser and are never sent to the server or to the AI. The public server has access codes and daily limits for AI.
+- **Built for the real workflow.** One query per EDC field; values outside normal but not critical go to medical review instead of the site; blood pressure that looks swapped is treated as a data entry error, not a clinical finding.
+- **Accessible.** Status is shown with color, icon and words; every color pair passes WCAG AA; semantic HTML and labels for keyboard and screen reader users; animations respect "reduce motion".
+
+## How it was built
+
+- **Test-driven development:** 400+ automated tests (pytest for the backend, Vitest and React Testing Library for the frontend), written test-first (red, then green).
+- **Continuous integration:** every push runs all the tests on GitHub Actions, and the demo is deployed to GitHub Pages only if they pass.
+- **Stack:** React, Vite and Tailwind CSS · Python, FastAPI and pandas · Google Gemini or Anthropic Claude for AI drafts.
+- Architecture and design notes: [docs/architecture.md](docs/architecture.md). Validation rules: [docs/validation-rules.md](docs/validation-rules.md).
+
+## About
+
+Built by **Dulce Ramírez**, a frontend developer bringing software skills to clinical research. [GitHub](https://github.com/Dulceramr)
+<!-- Add your LinkedIn here: · [LinkedIn](https://www.linkedin.com/in/your-profile) -->
+
+---
+
+# For developers
+
+## Features in detail
+
+### EDC queries, one per field
 
 In the EDC (the system where sites enter trial data), a query is opened on the field that has the problem. So every issue the site has to fix has its own **Copy EDC query** button, with a short, neutral text that states the fact and asks to check the source, never suggesting the answer:
 
@@ -17,7 +65,7 @@ In the EDC (the system where sites enter trial data), a query is opened on the f
 
 Values outside the normal range but not critical have no button: they go to medical review, not to the site. Templates, not AI: free, instant and always worded the same way.
 
-## Emails ready to copy
+### Emails ready to copy
 
 After the review, the app builds the two emails a CRA usually sends, in a simulated "new message" window: To, Cc, subject and body are editable, and each has its own copy button to paste into any email app.
 
