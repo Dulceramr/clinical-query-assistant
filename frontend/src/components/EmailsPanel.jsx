@@ -80,7 +80,7 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
       </div>
 
       {signatureOpen && (
-        <fieldset id="signature-form" className="mt-4 rounded-2xl bg-paper p-4 ring-1 ring-ink/10">
+        <fieldset id="signature-form" className="mt-4 min-w-0 rounded-2xl bg-paper p-4 ring-1 ring-ink/10">
           <legend className="sr-only">Your signature</legend>
           <p className="text-sm text-ink-soft">
             Who sends the email. It goes under “Kind regards,” and is saved in this browser only.

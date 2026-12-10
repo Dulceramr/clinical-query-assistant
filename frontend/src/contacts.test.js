@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import {
   CONTACTS_KEY, EMPTY_BOOK, SAMPLE_BOOK, addContacts, addGroup, formatRecipients, isEmail,
-  loadBook, mergeRecipients, parseRecipients, removeContact, removeGroup, saveBook,
+  loadBook, mergeRecipients, parseRecipients, removeContact, removeGroup, saveBook, updateContact,
 } from './contacts'
 
 beforeEach(() => localStorage.clear())
@@ -105,5 +105,35 @@ describe('the address book', () => {
   test('the sample book is fictional: example.org addresses only', () => {
     expect(SAMPLE_BOOK.contacts.length).toBeGreaterThan(0)
     SAMPLE_BOOK.contacts.forEach((c) => expect(c.email).toMatch(/@[\w.-]*example\.org$/))
+  })
+})
+
+describe('avatars', () => {
+  test('a new contact has the generic avatar unless a face was chosen', () => {
+    const book = addContacts(EMPTY_BOOK, [
+      { name: 'Ana', email: 'ana@x.example.org' },
+      { name: 'Luis', email: 'luis@x.example.org', avatar: 'face-30' },
+    ])
+    expect(book.contacts.map((c) => c.avatar)).toEqual([null, 'face-30'])
+  })
+
+  test('the face of a contact can be changed or set back to generic', () => {
+    let book = addContacts(EMPTY_BOOK, [{ name: 'Ana', email: 'ana@x.example.org' }])
+    book = updateContact(book, 'ANA@x.example.org', { avatar: 'face-26' })
+    expect(book.contacts[0].avatar).toBe('face-26')
+    book = updateContact(book, 'ana@x.example.org', { avatar: null })
+    expect(book.contacts[0].avatar).toBeNull()
+  })
+
+  test('strange saved avatars become generic when loading', () => {
+    localStorage.setItem(CONTACTS_KEY, JSON.stringify({
+      contacts: [{ name: 'A', email: 'a@x.example.org', role: 'Other', avatar: '<script>' }],
+      groups: [],
+    }))
+    expect(loadBook().contacts[0].avatar).toBeNull()
+  })
+
+  test('the example contacts come with faces', () => {
+    SAMPLE_BOOK.contacts.forEach((c) => expect(c.avatar).toMatch(/^face-\d+$/))
   })
 })

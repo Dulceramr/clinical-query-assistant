@@ -1,34 +1,35 @@
 import { expect, test } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
-import Avatar, { initials } from './Avatar'
+import Avatar, { FACES } from './Avatar'
 
-test('initials skip titles like "Dr."', () => {
-  expect(initials('Dr. Luis Ruiz', 'luis@x.example.org')).toBe('LR')
-  expect(initials('Ana', 'ana@x.example.org')).toBe('A')
-  expect(initials('', 'pi@site.example.org')).toBe('P')
+test('without a chosen face, shows the generic avatar and loads nothing', () => {
+  const { container } = render(<Avatar />)
+  expect(container.firstChild).toHaveAttribute('aria-hidden', 'true')
+  expect(container.querySelector('svg')).not.toBeNull()
+  expect(container.querySelector('img')).toBeNull()
 })
 
-test('shows initials right away, then the illustrated face, made in the browser', async () => {
-  const { container } = render(<Avatar name="Ana López" email="ana@site001.example.org" />)
-  const avatar = container.firstChild
-  expect(avatar).toHaveAttribute('aria-hidden', 'true') // the name is written next to it
-  expect(avatar).toHaveTextContent('AL')
-
+test('a chosen face is generated in the browser as a data: image', async () => {
+  const { container } = render(<Avatar seed="face-26" />)
   await waitFor(() => expect(container.querySelector('img')).not.toBeNull())
-  // A data: URL: the image is generated here, nothing is requested from another server.
   expect(container.querySelector('img').getAttribute('src')).toMatch(/^data:image\/svg\+xml/)
 })
 
-test('the same person always gets the same face, and different people different ones', async () => {
+test('the same face is always the same picture, and different faces differ', async () => {
   render(
     <>
-      <span data-testid="a"><Avatar name="Ana" email="ana@site001.example.org" /></span>
-      <span data-testid="b"><Avatar name="Ana L." email="ANA@site001.example.org" /></span>
-      <span data-testid="c"><Avatar name="Luis" email="luis@site001.example.org" /></span>
+      <span data-testid="a"><Avatar seed="face-26" /></span>
+      <span data-testid="b"><Avatar seed="face-26" /></span>
+      <span data-testid="c"><Avatar seed="face-30" /></span>
     </>,
   )
   const src = (id) => screen.getByTestId(id).querySelector('img')?.getAttribute('src')
   await waitFor(() => expect(src('c')).toBeTruthy())
   expect(src('a')).toBe(src('b'))
   expect(src('a')).not.toBe(src('c'))
+})
+
+test('there is a fixed set of faces to choose from', () => {
+  expect(FACES.length).toBeGreaterThanOrEqual(16)
+  expect(new Set(FACES).size).toBe(FACES.length)
 })

@@ -28,7 +28,7 @@ They are built from the validation results with templates, **not AI**: free, ins
 
 **✍️ Your signature** (name, role, company, phone, email) goes under “Kind regards,”. It is saved in this browser only (localStorage), never on the server.
 
-**👥 Contacts** keeps the people you email often, with their role, and groups such as "Site 001 team". Add them one by one, or paste the To/Cc line of an old email (`Ana López <ana@site.org>; "Ruiz, Luis" <luis@site.org>`) and save it as a group. Then pick a group or a contact in the To and Cc fields. Contacts are saved in this browser only: they never go to the server or to the AI. The online demo offers fictional example contacts (`example.org`). Each contact gets an illustrated face, generated in the browser from their email (always the same face for the same person, and nothing is sent to any server).
+**👥 Contacts** keeps the people you email often, with their role, and groups such as "Site 001 team". Add them one by one, or paste the To/Cc line of an old email (`Ana López <ana@site.org>; "Ruiz, Luis" <luis@site.org>`) and save it as a group. Then pick a group or a contact in the To and Cc fields. Contacts are saved in this browser only: they never go to the server or to the AI. The online demo offers fictional example contacts (`example.org`). New contacts get a generic avatar; **Customize avatar** (or **Face** on a saved contact) lets you choose one of 32 illustrated faces. Faces are generated in the browser, so nothing is sent to any server.
 
 ## Validation rules
 

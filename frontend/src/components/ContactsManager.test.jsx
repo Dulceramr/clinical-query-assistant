@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { useState } from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ContactsManager from './ContactsManager'
 import { EMPTY_BOOK, SAMPLE_BOOK } from '../contacts'
@@ -81,12 +81,53 @@ test('removes contacts and groups', async () => {
   expect(screen.queryByRole('list', { name: /groups/i })).not.toBeInTheDocument()
 })
 
-test('every contact and group shows illustrated faces, generated in the browser', async () => {
-  const { waitFor } = await import('@testing-library/react')
-  render(<Harness initial={SAMPLE_BOOK} />)
-  const contacts = within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')
-  await waitFor(() => contacts.forEach((li) => expect(li.querySelector('img[src^="data:image/svg+xml"]')).not.toBeNull()))
+test('a new contact gets the generic avatar; "Customize" lets you choose a face', async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  const form = screen.getByRole('form', { name: /add a contact/i })
+  expect(within(form).queryByRole('group', { name: /choose a face/i })).not.toBeInTheDocument()
 
-  const group = within(screen.getByRole('list', { name: /groups/i })).getByRole('listitem')
-  await waitFor(() => expect(group.querySelectorAll('img[src^="data:image/svg+xml"]')).toHaveLength(2))
+  await user.click(within(form).getByRole('button', { name: /customize avatar/i }))
+  const faces = within(form).getByRole('group', { name: /choose a face/i })
+  const options = within(faces).getAllByRole('button', { name: /^face \d+$/i })
+  expect(options.length).toBe(8)
+  await user.click(options[2])
+  expect(options[2]).toHaveAttribute('aria-pressed', 'true')
+
+  await user.click(within(faces).getByRole('button', { name: /more faces/i }))
+  expect(within(faces).getAllByRole('button', { name: /^face \d+$/i })[0]).toHaveAccessibleName('Face 9')
+
+  await user.type(within(form).getByRole('textbox', { name: /email/i }), 'ana@site001.example.org')
+  await user.click(within(form).getByRole('button', { name: /add contact/i }))
+  const item = within(screen.getByRole('list', { name: /^contacts$/i })).getByRole('listitem')
+  await waitFor(() => expect(item.querySelector('img[src^="data:image/svg+xml"]')).not.toBeNull())
+})
+
+test('without customizing, the contact keeps the generic avatar', async () => {
+  const user = userEvent.setup()
+  const spy = vi.fn()
+  render(<Harness spy={spy} />)
+  const form = screen.getByRole('form', { name: /add a contact/i })
+  await user.type(within(form).getByRole('textbox', { name: /email/i }), 'ana@site001.example.org')
+  await user.click(within(form).getByRole('button', { name: /add contact/i }))
+  expect(spy.mock.lastCall[0].contacts[0].avatar).toBeNull()
+  const item = within(screen.getByRole('list', { name: /^contacts$/i })).getByRole('listitem')
+  expect(item.querySelector('img')).toBeNull()
+})
+
+test('an existing contact can change face or go back to generic', async () => {
+  const user = userEvent.setup()
+  const spy = vi.fn()
+  render(<Harness initial={SAMPLE_BOOK} spy={spy} />)
+  const ana = within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')[0]
+  await user.click(within(ana).getByRole('button', { name: /change face for ana lópez/i }))
+  await user.click(within(ana).getByRole('button', { name: /use generic/i }))
+  expect(spy.mock.lastCall[0].contacts[0].avatar).toBeNull()
+})
+
+test('the contacts section has a decorative picture of several faces together', () => {
+  render(<Harness />)
+  const crowd = screen.getByTestId('faces-crowd')
+  expect(crowd).toHaveAttribute('aria-hidden', 'true')
+  expect(crowd.children.length).toBeGreaterThanOrEqual(5)
 })

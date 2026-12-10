@@ -9,9 +9,9 @@ const MAX_CONTACTS = 200
 // Fictional people for the online demo (example.org is reserved for examples).
 export const SAMPLE_BOOK = {
   contacts: [
-    { name: 'Ana López', email: 'ana.lopez@site001.example.org', role: 'Site coordinator' },
-    { name: 'Dr. Luis Ruiz', email: 'luis.ruiz@site001.example.org', role: 'Principal investigator' },
-    { name: 'Dr. Sofía Mena', email: 'sofia.mena@sponsor.example.org', role: 'Medical monitor' },
+    { name: 'Ana López', email: 'ana.lopez@site001.example.org', role: 'Site coordinator', avatar: 'face-26' },
+    { name: 'Dr. Luis Ruiz', email: 'luis.ruiz@site001.example.org', role: 'Principal investigator', avatar: 'face-30' },
+    { name: 'Dr. Sofía Mena', email: 'sofia.mena@sponsor.example.org', role: 'Medical monitor', avatar: 'face-27' },
   ],
   groups: [
     { name: 'Site 001 team', emails: ['ana.lopez@site001.example.org', 'luis.ruiz@site001.example.org'] },
@@ -21,6 +21,8 @@ export const SAMPLE_BOOK = {
 const EMAIL = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/
 export const isEmail = (text) => EMAIL.test(text)
 const key = (email) => email.trim().toLowerCase()
+// A chosen face ("face-12"), or null for the generic avatar.
+const cleanAvatar = (avatar) => (typeof avatar === 'string' && /^face-\d{1,3}$/.test(avatar) ? avatar : null)
 
 /** Splits on ; , and new lines, but not inside "quoted names" or <addresses>. */
 function splitRecipients(text) {
@@ -84,9 +86,21 @@ export function addContacts(book, people) {
       name: (person.name ?? '').trim().slice(0, MAX_TEXT),
       email: person.email.trim(),
       role: ROLES.includes(person.role) ? person.role : 'Other',
+      avatar: cleanAvatar(person.avatar),
     })
   }
   return { ...book, contacts: [...book.contacts, ...added].slice(0, MAX_CONTACTS) }
+}
+
+/** Changes a contact's face (or other details). */
+export function updateContact(book, email, changes) {
+  return {
+    ...book,
+    contacts: book.contacts.map((c) => key(c.email) !== key(email) ? c : {
+      ...c,
+      ...('avatar' in changes ? { avatar: cleanAvatar(changes.avatar) } : {}),
+    }),
+  }
 }
 
 export function removeContact(book, email) {
