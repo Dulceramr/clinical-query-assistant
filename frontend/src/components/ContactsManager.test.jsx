@@ -80,3 +80,13 @@ test('removes contacts and groups', async () => {
   await user.click(screen.getByRole('button', { name: /remove group site 001 team/i }))
   expect(screen.queryByRole('list', { name: /groups/i })).not.toBeInTheDocument()
 })
+
+test('every contact and group shows illustrated faces, generated in the browser', async () => {
+  const { waitFor } = await import('@testing-library/react')
+  render(<Harness initial={SAMPLE_BOOK} />)
+  const contacts = within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')
+  await waitFor(() => contacts.forEach((li) => expect(li.querySelector('img[src^="data:image/svg+xml"]')).not.toBeNull()))
+
+  const group = within(screen.getByRole('list', { name: /groups/i })).getByRole('listitem')
+  await waitFor(() => expect(group.querySelectorAll('img[src^="data:image/svg+xml"]')).toHaveLength(2))
+})

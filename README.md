@@ -28,7 +28,7 @@ They are built from the validation results with templates, **not AI**: free, ins
 
 **✍️ Your signature** (name, role, company, phone, email) goes under “Kind regards,”. It is saved in this browser only (localStorage), never on the server.
 
-**👥 Contacts** keeps the people you email often, with their role, and groups such as "Site 001 team". Add them one by one, or paste the To/Cc line of an old email (`Ana López <ana@site.org>; "Ruiz, Luis" <luis@site.org>`) and save it as a group. Then pick a group or a contact in the To and Cc fields. Contacts are saved in this browser only: they never go to the server or to the AI. The online demo offers fictional example contacts (`example.org`).
+**👥 Contacts** keeps the people you email often, with their role, and groups such as "Site 001 team". Add them one by one, or paste the To/Cc line of an old email (`Ana López <ana@site.org>; "Ruiz, Luis" <luis@site.org>`) and save it as a group. Then pick a group or a contact in the To and Cc fields. Contacts are saved in this browser only: they never go to the server or to the AI. The online demo offers fictional example contacts (`example.org`). Each contact gets an illustrated face, generated in the browser from their email (always the same face for the same person, and nothing is sent to any server).
 
 ## Validation rules
 
@@ -164,3 +164,8 @@ Notes:
 - **Backend:** Python, FastAPI, pandas, pytest
 - **AI:** Google Gemini (`google-genai` SDK) and Anthropic Claude (`anthropic` SDK), with structured JSON output
 - **Frontend:** React, Vite, Tailwind CSS, Vitest, React Testing Library
+
+## Credits
+
+- Avatars: [Jonna](https://www.dicebear.com/styles/jonna/) by [DiceBear](https://www.dicebear.com), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Generated locally with `@dicebear/core`.
+- Fonts: Bricolage Grotesque, Instrument Serif, Inter and JetBrains Mono, under the SIL Open Font License, self-hosted with Fontsource.
