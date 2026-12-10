@@ -216,4 +216,5 @@ Notes:
 ## Credits
 
 - Avatars: [Jonna](https://www.dicebear.com/styles/jonna/) by [DiceBear](https://www.dicebear.com), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Generated locally with `@dicebear/core`.
+- Photos in the hero (pills, magnifier with pills, envelope, table of numbers): from [Pexels](https://www.pexels.com), under the [Pexels License](https://www.pexels.com/license/) (free to use, attribution not required). Backgrounds removed and resized for the web.
 - Fonts: Bricolage Grotesque, Instrument Serif, Inter and JetBrains Mono, under the SIL Open Font License, self-hosted with Fontsource.
