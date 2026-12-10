@@ -137,3 +137,19 @@ describe('avatars', () => {
     SAMPLE_BOOK.contacts.forEach((c) => expect(c.avatar).toMatch(/^face-\d+$/))
   })
 })
+
+describe('editing a contact', () => {
+  test('changes name, role and email; groups follow the new email', () => {
+    let book = addContacts(EMPTY_BOOK, [{ name: 'Ana', email: 'ana@x.example.org', role: 'Other' }])
+    book = addGroup(book, 'Team', ['ana@x.example.org'])
+    book = updateContact(book, 'ana@x.example.org', { name: 'Ana López', role: 'Site coordinator', email: 'ana.lopez@x.example.org' })
+    expect(book.contacts).toEqual([{ name: 'Ana López', email: 'ana.lopez@x.example.org', role: 'Site coordinator', avatar: null }])
+    expect(book.groups[0].emails).toEqual(['ana.lopez@x.example.org'])
+  })
+
+  test('an invalid new email or unknown role is ignored', () => {
+    let book = addContacts(EMPTY_BOOK, [{ name: 'Ana', email: 'ana@x.example.org', role: 'Other' }])
+    book = updateContact(book, 'ana@x.example.org', { email: 'nope', role: 'Boss' })
+    expect(book.contacts[0]).toMatchObject({ email: 'ana@x.example.org', role: 'Other' })
+  })
+})

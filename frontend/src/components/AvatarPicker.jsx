@@ -3,7 +3,7 @@ import Avatar, { FACES } from './Avatar'
 
 const PAGE = 8
 
-/** Generic avatar by default; "Customize avatar" shows faces to choose from. */
+/** The default face unless one is chosen; "Customize avatar" shows faces to choose from. */
 export default function AvatarPicker({ value, onChange, alwaysOpen = false }) {
   const [toggled, setOpen] = useState(false)
   const open = alwaysOpen || toggled
@@ -41,7 +41,7 @@ export default function AvatarPicker({ value, onChange, alwaysOpen = false }) {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={small} onClick={() => setPage((p) => (p + 1) % pages)}>More faces</button>
-            <button type="button" className={small} aria-pressed={value === null} onClick={() => onChange(null)}>Use generic</button>
+            <button type="button" className={small} aria-pressed={value === null} onClick={() => onChange(null)}>Use default</button>
           </div>
         </div>
       )}

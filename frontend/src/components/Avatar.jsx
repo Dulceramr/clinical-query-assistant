@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 // generated in the browser: no contact data is sent to any server.
 // The style is loaded only when the first face is shown (about 18 KB gzipped).
 export const FACES = Array.from({ length: 32 }, (_, i) => `face-${i + 1}`)
+// The face everyone has until they choose one: neither clearly feminine nor masculine.
+export const DEFAULT_FACE = 'neutral-16'
 
 let makerPromise = null
 const cache = new Map()
@@ -27,11 +29,11 @@ async function faceSrc(seed) {
   return cache.get(seed)
 }
 
-/** Decorative: the person's name is always written next to it. `seed` null = generic. */
+/** Decorative: the person's name is always written next to it. `seed` null = the default face. */
 export default function Avatar({ seed = null, size = 'size-10' }) {
   return (
     <span aria-hidden="true" className={`${size} grid shrink-0 place-items-center overflow-hidden rounded-full bg-matcha-100 ring-2 ring-white`}>
-      {seed ? <Face seed={seed} /> : <GenericPerson />}
+      <Face seed={seed ?? DEFAULT_FACE} />
     </span>
   )
 }
@@ -46,7 +48,7 @@ function Face({ seed }) {
   return src ? <img src={src} alt="" className="size-full" /> : <GenericPerson />
 }
 
-/** The default avatar: a simple head and shoulders, no download needed. */
+/** Shown while the face loads (or if it cannot load): a simple head and shoulders. */
 function GenericPerson() {
   return (
     <svg viewBox="0 0 40 40" className="size-full text-matcha-400">

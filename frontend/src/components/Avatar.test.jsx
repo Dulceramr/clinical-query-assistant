@@ -1,12 +1,18 @@
 import { expect, test } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
-import Avatar, { FACES } from './Avatar'
+import Avatar, { DEFAULT_FACE, FACES } from './Avatar'
 
-test('without a chosen face, shows the generic avatar and loads nothing', () => {
-  const { container } = render(<Avatar />)
-  expect(container.firstChild).toHaveAttribute('aria-hidden', 'true')
-  expect(container.querySelector('svg')).not.toBeNull()
-  expect(container.querySelector('img')).toBeNull()
+test('without a chosen face, shows the same neutral default face for everyone', async () => {
+  const { container } = render(
+    <>
+      <span data-testid="a"><Avatar /></span>
+      <span data-testid="b"><Avatar seed={DEFAULT_FACE} /></span>
+    </>,
+  )
+  expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
+  const src = (id) => screen.getByTestId(id).querySelector('img')?.getAttribute('src')
+  await waitFor(() => expect(src('a')).toBeTruthy())
+  expect(src('a')).toBe(src('b'))
 })
 
 test('a chosen face is generated in the browser as a data: image', async () => {

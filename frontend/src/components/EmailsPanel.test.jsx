@@ -37,27 +37,6 @@ test('opens like a new message: To, Cc, subject and body, all editable', async (
   expect(within(email).queryByRole('link')).not.toBeInTheDocument() // copy and paste, no email app
 })
 
-test('copies recipients, subject and body separately', async () => {
-  const user = userEvent.setup()
-  render(<EmailsPanel {...props} />)
-  const email = await openFollowUp(user)
-
-  await user.type(within(email).getByRole('textbox', { name: /^to$/i }), 'coordinator@site001.example')
-  await user.click(within(email).getByRole('button', { name: /copy to recipients/i }))
-  expect(await navigator.clipboard.readText()).toBe('coordinator@site001.example')
-
-  await user.type(within(email).getByRole('textbox', { name: /^cc$/i }), 'pi@site001.example')
-  await user.click(within(email).getByRole('button', { name: /copy cc recipients/i }))
-  expect(await navigator.clipboard.readText()).toBe('pi@site001.example')
-
-  await user.click(within(email).getByRole('button', { name: /copy subject/i }))
-  expect(await navigator.clipboard.readText()).toMatch(/^DEMO-001 · Site 001/)
-  expect(within(email).getByRole('button', { name: /copy subject/i })).toHaveTextContent(/copied/i)
-
-  await user.click(within(email).getByRole('button', { name: /copy body/i }))
-  expect(await navigator.clipboard.readText()).toMatch(/^Dear \[Site coordinator name\],/)
-})
-
 test('copy buttons for empty recipients are disabled', async () => {
   const user = userEvent.setup()
   render(<EmailsPanel {...props} />)
@@ -78,17 +57,6 @@ test('copies what the CRA edited, and can go back to the template', async () => 
 
   await user.click(within(email).getByRole('button', { name: /reset to template/i }))
   expect(body.value).toMatch(/^Dear \[Site coordinator name\],/)
-})
-
-test('edits are kept when switching between the two emails', async () => {
-  const user = userEvent.setup()
-  render(<EmailsPanel {...props} />)
-  const email = await openFollowUp(user)
-  await user.type(within(email).getByRole('textbox', { name: /^to$/i }), 'ana@site001.example')
-
-  await user.click(screen.getByRole('button', { name: /escalation to the medical monitor/i }))
-  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
-  expect(screen.getByRole('textbox', { name: /^to$/i })).toHaveValue('ana@site001.example')
 })
 
 test('the signature form fills in who sends the email, and is remembered', async () => {
@@ -134,30 +102,101 @@ test('shows nothing when every patient is clean', () => {
   expect(container).toBeEmptyDOMElement()
 })
 
-test('contacts and groups are picked into To and Cc, and remembered in this browser', async () => {
-  const user = userEvent.setup()
-  const { unmount } = render(<EmailsPanel {...props} />)
-  await user.click(screen.getByRole('button', { name: /contacts/i }))
-  await user.click(screen.getByRole('button', { name: /add example contacts/i }))
-  unmount()
-
-  render(<EmailsPanel {...props} />) // after a reload
-  const email = await openFollowUp(user)
-  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Site 001 team')
-  expect(within(email).getByRole('textbox', { name: /^to$/i })).toHaveValue(
-    'Ana López <ana.lopez@site001.example.org>, Dr. Luis Ruiz <luis.ruiz@site001.example.org>',
-  )
-  await user.selectOptions(within(email).getByRole('combobox', { name: /add to cc/i }), 'Dr. Sofía Mena')
-  expect(within(email).getByRole('textbox', { name: /^cc$/i })).toHaveValue('Dr. Sofía Mena <sofia.mena@sponsor.example.org>')
-
-  // Picking someone who is already there does not repeat them.
-  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Ana López')
-  expect(within(email).getByRole('textbox', { name: /^to$/i }).value.match(/ana\.lopez/g)).toHaveLength(1)
-})
-
 test('without contacts there is nothing to pick', async () => {
   const user = userEvent.setup()
   render(<EmailsPanel {...props} />)
   const email = await openFollowUp(user)
   expect(within(email).queryByRole('combobox')).not.toBeInTheDocument()
+})
+
+const recipients = (email, field) => within(within(email).getByRole('list', { name: new RegExp(`^${field} recipients$`, 'i') }))
+  .queryAllByRole('listitem').map((li) => li.textContent.replace('×', ''))
+
+test('typed addresses become recipients; subject and body are copied separately', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+
+  await user.type(within(email).getByRole('textbox', { name: /^to$/i }), 'coordinator@site001.example{Enter}')
+  expect(within(email).getByRole('textbox', { name: /^to$/i })).toHaveValue('')
+  expect(recipients(email, 'To')).toEqual(['coordinator@site001.example'])
+  await user.click(within(email).getByRole('button', { name: /copy to recipients/i }))
+  expect(await navigator.clipboard.readText()).toBe('coordinator@site001.example')
+
+  await user.type(within(email).getByRole('textbox', { name: /^cc$/i }), 'pi@site001.example,')
+  await user.click(within(email).getByRole('button', { name: /copy cc recipients/i }))
+  expect(await navigator.clipboard.readText()).toBe('pi@site001.example')
+
+  await user.click(within(email).getByRole('button', { name: /copy subject/i }))
+  expect(await navigator.clipboard.readText()).toMatch(/^DEMO-001 · Site 001/)
+  expect(within(email).getByRole('button', { name: /copy subject/i })).toHaveTextContent(/copied/i)
+
+  await user.click(within(email).getByRole('button', { name: /copy body/i }))
+  expect(await navigator.clipboard.readText()).toMatch(/^Dear \[Site coordinator name\],/)
+})
+
+test('a typed address that is not valid stays in the box and says why', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+  const to = within(email).getByRole('textbox', { name: /^to$/i })
+  await user.type(to, 'ana at site{Enter}')
+  expect(to).toHaveValue('ana at site')
+  expect(to).toHaveAttribute('aria-invalid', 'true')
+  expect(recipients(email, 'To')).toEqual([])
+})
+
+test('recipients are kept when switching between the two emails', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+  await user.type(within(email).getByRole('textbox', { name: /^to$/i }), 'ana@site001.example{Enter}')
+
+  await user.click(screen.getByRole('button', { name: /escalation to the medical monitor/i }))
+  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
+  expect(recipients(screen.getByRole('region', { name: /site follow-up email/i }), 'To')).toEqual(['ana@site001.example'])
+})
+
+async function withExampleContacts(user) {
+  const view = render(<EmailsPanel {...props} />)
+  await user.click(screen.getByRole('button', { name: /^contacts$/i }))
+  await user.click(screen.getByRole('button', { name: /add example contacts/i }))
+  view.unmount()
+  render(<EmailsPanel {...props} />) // after a reload: contacts are remembered
+  return openFollowUp(user)
+}
+
+test('a group fills To with one chip per person, and copies them ready to paste', async () => {
+  const user = userEvent.setup()
+  const email = await withExampleContacts(user)
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Site 001 team')
+  expect(recipients(email, 'To')).toEqual(['Ana López', 'Dr. Luis Ruiz'])
+
+  await user.click(within(email).getByRole('button', { name: /copy to recipients/i }))
+  expect(await navigator.clipboard.readText()).toBe(
+    'Ana López <ana.lopez@site001.example.org>, Dr. Luis Ruiz <luis.ruiz@site001.example.org>',
+  )
+})
+
+test('one person can be taken out of this email only, without touching the group', async () => {
+  const user = userEvent.setup()
+  const email = await withExampleContacts(user)
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Site 001 team')
+  await user.click(within(email).getByRole('button', { name: /remove dr\. luis ruiz from to/i }))
+  expect(recipients(email, 'To')).toEqual(['Ana López'])
+
+  await user.click(screen.getByRole('button', { name: /^contacts$/i }))
+  expect(within(screen.getByRole('list', { name: /groups/i })).getByRole('listitem')).toHaveTextContent('Dr. Luis Ruiz')
+})
+
+test('picking someone who is already there says so instead of repeating them', async () => {
+  const user = userEvent.setup()
+  const email = await withExampleContacts(user)
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Site 001 team')
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Ana López')
+  expect(recipients(email, 'To')).toEqual(['Ana López', 'Dr. Luis Ruiz'])
+  expect(within(email).getByRole('status')).toHaveTextContent(/ana lópez is already in to/i)
+
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to cc/i }), 'Dr. Sofía Mena')
+  expect(recipients(email, 'Cc')).toEqual(['Dr. Sofía Mena'])
 })

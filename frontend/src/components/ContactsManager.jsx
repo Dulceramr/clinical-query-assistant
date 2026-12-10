@@ -12,7 +12,7 @@ const smallButton = 'rounded-full bg-white px-3 py-1 text-xs font-semibold text-
 /** Contacts and groups for the To and Cc fields. Saved in this browser only. */
 export default function ContactsManager({ book, onChange }) {
   const [person, setPerson] = useState({ name: '', email: '', role: 'Site coordinator', avatar: null })
-  const [editingFace, setEditingFace] = useState(null) // email of the contact whose face is open
+  const [editing, setEditing] = useState(null) // email of the contact being edited
   const [pasted, setPasted] = useState('')
   const [groupName, setGroupName] = useState('')
   const [message, setMessage] = useState(null) // { kind: 'status' | 'alert', text }
@@ -133,10 +133,10 @@ export default function ContactsManager({ book, onChange }) {
                     <span className="block text-xs text-ink-soft">{c.role}</span>
                   </span>
                   <span className="ml-auto flex gap-2">
-                  <button type="button" className={smallButton} aria-label={`Change face for ${c.name || c.email}`}
-                    aria-expanded={editingFace === c.email}
-                    onClick={() => setEditingFace(editingFace === c.email ? null : c.email)}>
-                    Face
+                  <button type="button" className={smallButton} aria-label={`Edit contact ${c.name || c.email}`}
+                    aria-expanded={editing === c.email}
+                    onClick={() => setEditing(editing === c.email ? null : c.email)}>
+                    Edit
                   </button>
                   <button type="button" className={smallButton} aria-label={`Remove contact ${c.name || c.email}`}
                     onClick={() => onChange(removeContact(book, c.email))}>
@@ -144,11 +144,13 @@ export default function ContactsManager({ book, onChange }) {
                   </button>
                   </span>
                   </div>
-                  {editingFace === c.email && (
-                    <div className="mt-2 pl-13">
-                      <AvatarPicker value={c.avatar} alwaysOpen
-                        onChange={(avatar) => onChange(updateContact(book, c.email, { avatar }))} />
-                    </div>
+                  {editing === c.email && (
+                    <EditContact
+                      contact={c}
+                      taken={(email) => book.contacts.some((o) => o !== c && o.email.toLowerCase() === email.toLowerCase())}
+                      onCancel={() => setEditing(null)}
+                      onSave={(changes) => { onChange(updateContact(book, c.email, changes)); setEditing(null) }}
+                    />
                   )}
                 </li>
               ))}
@@ -181,5 +183,44 @@ export default function ContactsManager({ book, onChange }) {
         </div>
       )}
     </fieldset>
+  )
+}
+
+function EditContact({ contact, taken, onCancel, onSave }) {
+  const [values, setValues] = useState({ name: contact.name, email: contact.email, role: contact.role, avatar: contact.avatar })
+  const [error, setError] = useState(null)
+  const set = (field) => (e) => setValues({ ...values, [field]: e.target.value })
+
+  function save(event) {
+    event.preventDefault()
+    const email = values.email.trim()
+    if (!isEmail(email)) return setError('Please enter a valid email, like name@site.org.')
+    if (taken(email)) return setError('Another contact already has that email.')
+    onSave({ ...values, email })
+  }
+
+  return (
+    <form aria-label={`Edit ${contact.name || contact.email}`} onSubmit={save}
+      className="mt-3 space-y-3 rounded-xl bg-paper p-3 ring-1 ring-ink/10">
+      {error && <p role="alert" className="rounded-lg bg-chili-50 px-3 py-2 text-sm text-chili-700">{error}</p>}
+      <AvatarPicker value={values.avatar} onChange={(avatar) => setValues({ ...values, avatar })} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="text-sm font-semibold text-ink">Name
+          <input className={input} value={values.name} maxLength={100} autoComplete="off" onChange={set('name')} />
+        </label>
+        <label className="text-sm font-semibold text-ink">Email
+          <input className={input} value={values.email} maxLength={254} autoComplete="off" onChange={set('email')} />
+        </label>
+        <label className="text-sm font-semibold text-ink">Role
+          <select className={input} value={values.role} onChange={set('role')}>
+            {ROLES.map((role) => <option key={role}>{role}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <button type="submit" className="rounded-full bg-matcha-700 px-4 py-1.5 text-sm font-semibold text-butter hover:bg-matcha-800">Save</button>
+        <button type="button" onClick={onCancel} className={smallButton}>Cancel</button>
+      </div>
+    </form>
   )
 }

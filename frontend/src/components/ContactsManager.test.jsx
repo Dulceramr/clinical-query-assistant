@@ -81,7 +81,7 @@ test('removes contacts and groups', async () => {
   expect(screen.queryByRole('list', { name: /groups/i })).not.toBeInTheDocument()
 })
 
-test('a new contact gets the generic avatar; "Customize" lets you choose a face', async () => {
+test('a new contact gets the default avatar; "Customize" lets you choose a face', async () => {
   const user = userEvent.setup()
   render(<Harness />)
   const form = screen.getByRole('form', { name: /add a contact/i })
@@ -103,7 +103,7 @@ test('a new contact gets the generic avatar; "Customize" lets you choose a face'
   await waitFor(() => expect(item.querySelector('img[src^="data:image/svg+xml"]')).not.toBeNull())
 })
 
-test('without customizing, the contact keeps the generic avatar', async () => {
+test('without customizing, the contact keeps the default avatar', async () => {
   const user = userEvent.setup()
   const spy = vi.fn()
   render(<Harness spy={spy} />)
@@ -111,18 +111,52 @@ test('without customizing, the contact keeps the generic avatar', async () => {
   await user.type(within(form).getByRole('textbox', { name: /email/i }), 'ana@site001.example.org')
   await user.click(within(form).getByRole('button', { name: /add contact/i }))
   expect(spy.mock.lastCall[0].contacts[0].avatar).toBeNull()
-  const item = within(screen.getByRole('list', { name: /^contacts$/i })).getByRole('listitem')
-  expect(item.querySelector('img')).toBeNull()
 })
 
-test('an existing contact can change face or go back to generic', async () => {
+test('a saved contact can be edited: name, email, role and face', async () => {
   const user = userEvent.setup()
   const spy = vi.fn()
   render(<Harness initial={SAMPLE_BOOK} spy={spy} />)
   const ana = within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')[0]
-  await user.click(within(ana).getByRole('button', { name: /change face for ana lópez/i }))
-  await user.click(within(ana).getByRole('button', { name: /use generic/i }))
-  expect(spy.mock.lastCall[0].contacts[0].avatar).toBeNull()
+  await user.click(within(ana).getByRole('button', { name: /edit contact ana lópez/i }))
+
+  const form = within(ana).getByRole('form', { name: /edit ana lópez/i })
+  const name = within(form).getByRole('textbox', { name: /name/i })
+  await user.clear(name)
+  await user.type(name, 'Ana L. Ortiz')
+  await user.selectOptions(within(form).getByRole('combobox', { name: /role/i }), 'Principal investigator')
+  await user.click(within(form).getByRole('button', { name: /customize avatar/i }))
+  await user.click(within(form).getByRole('button', { name: /use default/i }))
+  await user.click(within(form).getByRole('button', { name: /save/i }))
+
+  expect(spy.mock.lastCall[0].contacts[0]).toMatchObject({
+    name: 'Ana L. Ortiz', role: 'Principal investigator', avatar: null, email: 'ana.lopez@site001.example.org',
+  })
+  expect(within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')[0]).toHaveTextContent('Ana L. Ortiz')
+})
+
+test('editing can be cancelled, and a bad or repeated email is refused', async () => {
+  const user = userEvent.setup()
+  const spy = vi.fn()
+  render(<Harness initial={SAMPLE_BOOK} spy={spy} />)
+  const ana = within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')[0]
+  await user.click(within(ana).getByRole('button', { name: /edit contact ana lópez/i }))
+  const form = within(ana).getByRole('form', { name: /edit ana lópez/i })
+  const email = within(form).getByRole('textbox', { name: /email/i })
+
+  await user.clear(email)
+  await user.type(email, 'luis.ruiz@site001.example.org')
+  await user.click(within(form).getByRole('button', { name: /save/i }))
+  expect(within(form).getByRole('alert')).toHaveTextContent(/already/i)
+
+  await user.clear(email)
+  await user.type(email, 'not an email')
+  await user.click(within(form).getByRole('button', { name: /save/i }))
+  expect(within(form).getByRole('alert')).toHaveTextContent(/valid email/i)
+
+  await user.click(within(form).getByRole('button', { name: /cancel/i }))
+  expect(spy).not.toHaveBeenCalled()
+  expect(within(ana).queryByRole('form')).not.toBeInTheDocument()
 })
 
 test('the contacts section has a decorative picture of several faces together', () => {

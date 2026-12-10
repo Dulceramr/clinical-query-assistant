@@ -92,14 +92,20 @@ export function addContacts(book, people) {
   return { ...book, contacts: [...book.contacts, ...added].slice(0, MAX_CONTACTS) }
 }
 
-/** Changes a contact's face (or other details). */
+/** Edits a contact. Invalid values are ignored; groups follow a new email. */
 export function updateContact(book, email, changes) {
+  const old = book.contacts.find((c) => key(c.email) === key(email))
+  if (!old) return book
+  const next = { ...old }
+  if (typeof changes.name === 'string') next.name = changes.name.trim().slice(0, MAX_TEXT)
+  if (ROLES.includes(changes.role)) next.role = changes.role
+  if ('avatar' in changes) next.avatar = cleanAvatar(changes.avatar)
+  const newEmail = typeof changes.email === 'string' ? changes.email.trim() : ''
+  if (isEmail(newEmail)) next.email = newEmail
+  const moved = (e) => (key(e) === key(old.email) ? next.email : e)
   return {
-    ...book,
-    contacts: book.contacts.map((c) => key(c.email) !== key(email) ? c : {
-      ...c,
-      ...('avatar' in changes ? { avatar: cleanAvatar(changes.avatar) } : {}),
-    }),
+    contacts: book.contacts.map((c) => (c === old ? next : c)),
+    groups: book.groups.map((g) => ({ ...g, emails: g.emails.map(moved) })),
   }
 }
 
