@@ -76,7 +76,7 @@ test('explains that AI drafts need the backend instead of showing the button', a
   render(<App />)
   await loadDemo(user)
 
-  const ai = screen.getByRole('region', { name: /ai query drafts/i })
-  expect(within(ai).queryByRole('button', { name: /draft queries/i })).not.toBeInTheDocument()
+  const ai = screen.getByRole('region', { name: /patients to query/i })
+  expect(within(ai).queryByRole('button', { name: /with ai/i })).not.toBeInTheDocument()
   expect(within(ai).getByText(/needs the backend/i)).toBeInTheDocument()
 })

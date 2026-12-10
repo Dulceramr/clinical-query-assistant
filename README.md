@@ -39,7 +39,7 @@ Then open **http://localhost:8000/docs** to try the API from your browser.
 
 ### Turn on the AI feature (optional)
 
-The app works without AI. **Draft queries with AI** supports two providers through the same interface:
+The app works without AI: validation results always come first. A CRA can then draft a query for one patient (**🤖 Draft query with AI**) or for all of them (**✨ Draft all with AI**). AI drafting supports two providers through the same interface:
 
 | Provider | Cost | API key | Default model |
 |---|---|---|---|

@@ -136,7 +136,7 @@ export default function App() {
               </div>
               {selectedPatient && <PatientDetail patient={selectedPatient} vitalRanges={result.vital_ranges} onClose={closeDetail} />}
             </div>
-            <AiQueriesPanel key={loadCount} available={!staticDemo} patients={result.patients} vitalRanges={result.vital_ranges} onResult={(r) => setAiQueries(r.queries)} />
+            <AiQueriesPanel key={loadCount} available={!staticDemo} patients={result.patients} vitalRanges={result.vital_ranges} onDraftsChange={setAiQueries} />
           </>
         )}
       </main>

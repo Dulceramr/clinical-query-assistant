@@ -70,8 +70,8 @@ test('AI drafts are included in the export', async () => {
   })))
   const user = userEvent.setup()
   await loadDemo(user)
-  await user.click(screen.getByRole('button', { name: /draft queries with ai/i }))
-  await screen.findByRole('article', { name: /P007/ })
+  await user.click(screen.getByRole('button', { name: /draft query for P007 .* with ai/i }))
+  await screen.findByText(draft.query, { exact: false })
 
   await user.click(screen.getByRole('button', { name: /export csv/i }))
 
