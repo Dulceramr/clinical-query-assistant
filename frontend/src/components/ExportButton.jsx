@@ -12,7 +12,7 @@ export default function ExportButton({ result, patients, filter, aiQueries }) {
       type="button"
       onClick={handleExport}
       disabled={count === 0}
-      className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-40"
+      className="rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-ink ring-1 ring-ink/10 hover:bg-matcha-50 disabled:opacity-40"
     >
       ⬇ Export CSV ({count} {count === 1 ? 'patient' : 'patients'})
     </button>

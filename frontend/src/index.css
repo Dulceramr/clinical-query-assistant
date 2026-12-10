@@ -1,1 +1,36 @@
 @import "tailwindcss";
+
+/*
+ * Visual identity: inspired by a matcha-green noodle packet.
+ * Matcha green + butter cream for the brand, chili red for critical issues,
+ * charcoal for text. Every text color pair was checked for WCAG AA contrast.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-paper: #faf8ef;
+  --color-ink: #23241f;
+  --color-ink-soft: #5c5e55;
+  --color-butter: #f3f0c2;
+
+  --color-matcha-50: #eef5e1;
+  --color-matcha-100: #e0edc6;
+  --color-matcha-400: #8db842; /* the packet green: decoration and backgrounds only */
+  --color-matcha-700: #4a6e1d; /* brand background with butter text (5.1:1) */
+  --color-matcha-800: #3e6b1a; /* green text on light backgrounds (5.9:1) */
+
+  --color-chili-50: #fbeae4;
+  --color-chili-600: #b93a22; /* critical text on paper (5.4:1) */
+  --color-chili-700: #9a3019;
+
+  --color-ochre-50: #fbf3da;
+  --color-ochre-700: #7a5c0e; /* warning text (5.6:1) */
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}

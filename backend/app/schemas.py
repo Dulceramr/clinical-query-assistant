@@ -7,6 +7,9 @@ class IssueOut(BaseModel):
     severity: str       # "critical" | "warning"
     category: str       # "missing_data" | "invalid_data"
     message: str
+    field: str | None = None    # CSV column, e.g. "heart_rate"
+    label: str | None = None    # readable name, e.g. "Heart rate"
+    value: str | None = Field(default=None, max_length=200)  # e.g. "180 bpm"; None if missing
 
 
 class PatientOut(BaseModel):

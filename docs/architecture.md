@@ -31,13 +31,21 @@ Each module has one job:
 | `ai_access.py` | Access codes (one per recruiter) and daily limits for AI requests, per code and per server. |
 | `ai_providers.py` | Gemini and Claude behind the same `generate()` interface, with clear error messages. |
 
-Every issue has a **severity** (`critical` or `warning`) and a **category** (`missing_data` or `invalid_data`). The rules are documented in [validation-rules.md](validation-rules.md).
+Every issue has a **severity** (`critical` or `warning`), a **category** (`missing_data` or `invalid_data`), and details for the dashboard: `field` (CSV column), `label` (readable name) and `value` (as displayed, for example `110 bpm`). The rules are documented in [validation-rules.md](validation-rules.md).
 
 ### Frontend (`frontend/src/`)
 
 - **Pure logic** in plain modules, easy to test: `filters.js`, `ranges.js`, `storage.js` (saved ranges in `localStorage`), `exportCsv.js`, `api.js`.
 - **Small components**: `UploadPanel`, `FilterBar`, `PatientTable`, `PatientDetail` (a bottom sheet on mobile), `RangesEditor`, `ExportButton`, `AiQueriesPanel`, `LoadingMessage`. `accessCode.js` reads an access code from the link (`?code=`) and hides it from the address bar.
 - `App.jsx` holds the state and connects everything.
+
+### Design
+
+- Issues are shown **point by point** (label, value, tag) instead of sentences, so a CRA can scan them. An ⓘ button (click or keyboard, not only hover) shows the explanation, the ranges used and a recommended action.
+- These explanations come from **our own rules** (`issueInfo.js`), not from AI: they are always accurate and free. AI only writes the summary and the query text for the site.
+- The AI summary is hidden behind a button; the numbers at a glance come from the validation.
+- Visual identity: matcha green, butter cream, chili red for critical issues. Fonts (self-hosted, no external requests): Bricolage Grotesque for titles, Instrument Serif for accents and query text, Inter for the interface, JetBrains Mono for clinical values. Text colors were checked for WCAG AA contrast.
+- Severity always uses color, icon and words, for color-blind readers.
 
 ### AI
 

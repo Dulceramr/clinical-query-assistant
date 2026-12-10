@@ -1,8 +1,8 @@
 // Color + icon + text, so the status is clear for color-blind users too.
 const STYLES = {
-  clean: { icon: '✓', label: 'Clean', className: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' },
-  warning: { icon: '!', label: 'Review', className: 'bg-amber-50 text-amber-800 ring-amber-600/30' },
-  critical: { icon: '✕', label: 'Critical', className: 'bg-rose-50 text-rose-700 ring-rose-600/20' },
+  clean: { icon: '✓', label: 'Clean', className: 'bg-matcha-50 text-matcha-800 ring-matcha-800/20' },
+  warning: { icon: '!', label: 'Review', className: 'bg-ochre-50 text-ochre-700 ring-ochre-700/25' },
+  critical: { icon: '✕', label: 'Critical', className: 'bg-chili-50 text-chili-700 ring-chili-600/20' },
 }
 
 export default function StatusBadge({ status }) {

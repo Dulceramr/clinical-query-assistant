@@ -53,6 +53,9 @@ def test_issue_fields_in_response(client):
         "severity": "critical",
         "category": "missing_data",
         "message": "Patient P007: Temperature is missing. Action: query the site.",
+        "field": "temperature",
+        "label": "Temperature",
+        "value": None,
     }
 
 

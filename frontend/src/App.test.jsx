@@ -76,8 +76,9 @@ test('clicking a patient opens the detail panel with every issue', async () => {
   await user.click(screen.getByRole('button', { name: /view details for P007/i }))
 
   const panel = screen.getByRole('complementary', { name: /patient details/i })
-  expect(within(panel).getByText(/temperature is missing/i)).toBeInTheDocument()
-  expect(within(panel).getByText(/heart rate of 110 bpm/i)).toBeInTheDocument()
+  const items = within(panel).getAllByRole('listitem')
+  expect(items[0]).toHaveTextContent(/temperature.*not recorded/i)
+  expect(items[1]).toHaveTextContent(/heart rate.*110 bpm/i)
 })
 
 test('duplicate IDs open the right row', async () => {

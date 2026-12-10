@@ -11,14 +11,14 @@ export default function FilterBar({ summary, active, onChange }) {
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(filter.id)}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
               isActive
-                ? 'bg-slate-900 text-white'
-                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
+                ? 'bg-ink text-paper'
+                : 'bg-white text-ink ring-1 ring-ink/10 hover:bg-matcha-50'
             }`}
           >
             {filter.label}
-            <span className={`rounded-md px-1.5 text-xs ${isActive ? 'bg-white/20' : 'bg-slate-100'}`}>
+            <span className={`rounded-full px-1.5 text-xs ${isActive ? 'bg-white/20' : 'bg-paper'}`}>
               {summary[filter.countKey]}
             </span>
           </button>

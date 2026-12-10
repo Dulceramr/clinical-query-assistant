@@ -30,7 +30,10 @@
           "rule": "DUPLICATE_PATIENT_ID",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P002: this ID appears 2 times in the file (row 2). Action: query the site."
+          "message": "Patient P002: this ID appears 2 times in the file (row 2). Action: query the site.",
+          "field": "patient_id",
+          "label": "Patient ID",
+          "value": "P002"
         }
       ]
     },
@@ -55,7 +58,10 @@
           "rule": "VISIT_DATES_OUT_OF_ORDER",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P004: Visit 2 date (2025-11-10) is before Visit 1 date (2025-11-15). Action required: query the site."
+          "message": "Patient P004: Visit 2 date (2025-11-10) is before Visit 1 date (2025-11-15). Action required: query the site.",
+          "field": "visit_2_date",
+          "label": "Visit dates",
+          "value": "2025-11-15 → 2025-11-10"
         }
       ]
     },
@@ -71,13 +77,19 @@
           "rule": "SYSTOLIC_BP_OUT_OF_RANGE",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P005: Systolic BP of 210 mmHg is out of range. Action: query the site."
+          "message": "Patient P005: Systolic BP of 210 mmHg is out of range. Action: query the site.",
+          "field": "systolic_bp",
+          "label": "Systolic BP",
+          "value": "210 mmHg"
         },
         {
           "rule": "DIASTOLIC_BP_OUT_OF_RANGE",
           "severity": "warning",
           "category": "invalid_data",
-          "message": "Patient P005: Diastolic BP of 95 mmHg is out of range. Action: medical review recommended."
+          "message": "Patient P005: Diastolic BP of 95 mmHg is out of range. Action: medical review recommended.",
+          "field": "diastolic_bp",
+          "label": "Diastolic BP",
+          "value": "95 mmHg"
         }
       ]
     },
@@ -93,7 +105,10 @@
           "rule": "BIRTH_DATE_IN_FUTURE",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P006: birth date 2099-01-01 is in the future."
+          "message": "Patient P006: birth date 2099-01-01 is in the future.",
+          "field": "birth_date",
+          "label": "Birth date",
+          "value": "2099-01-01"
         }
       ]
     },
@@ -109,13 +124,19 @@
           "rule": "MISSING_TEMPERATURE",
           "severity": "critical",
           "category": "missing_data",
-          "message": "Patient P007: Temperature is missing. Action: query the site."
+          "message": "Patient P007: Temperature is missing. Action: query the site.",
+          "field": "temperature",
+          "label": "Temperature",
+          "value": null
         },
         {
           "rule": "HEART_RATE_OUT_OF_RANGE",
           "severity": "warning",
           "category": "invalid_data",
-          "message": "Patient P007: Heart rate of 110 bpm is out of range. Action: medical review recommended."
+          "message": "Patient P007: Heart rate of 110 bpm is out of range. Action: medical review recommended.",
+          "field": "heart_rate",
+          "label": "Heart rate",
+          "value": "110 bpm"
         }
       ]
     },
@@ -131,19 +152,28 @@
           "rule": "SYSTOLIC_BP_OUT_OF_RANGE",
           "severity": "warning",
           "category": "invalid_data",
-          "message": "Patient P008: Systolic BP of 80 mmHg is out of range. Action: medical review recommended."
+          "message": "Patient P008: Systolic BP of 80 mmHg is out of range. Action: medical review recommended.",
+          "field": "systolic_bp",
+          "label": "Systolic BP",
+          "value": "80 mmHg"
         },
         {
           "rule": "DIASTOLIC_BP_OUT_OF_RANGE",
           "severity": "warning",
           "category": "invalid_data",
-          "message": "Patient P008: Diastolic BP of 120 mmHg is out of range. Action: medical review recommended."
+          "message": "Patient P008: Diastolic BP of 120 mmHg is out of range. Action: medical review recommended.",
+          "field": "diastolic_bp",
+          "label": "Diastolic BP",
+          "value": "120 mmHg"
         },
         {
           "rule": "DIASTOLIC_NOT_BELOW_SYSTOLIC",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P008: diastolic BP (120) is not below systolic BP (80). Values may be swapped. Action: query the site."
+          "message": "Patient P008: diastolic BP (120) is not below systolic BP (80). Values may be swapped. Action: query the site.",
+          "field": "diastolic_bp",
+          "label": "Blood pressure",
+          "value": "80 / 120 mmHg"
         }
       ]
     },
@@ -159,13 +189,19 @@
           "rule": "HEART_RATE_OUT_OF_RANGE",
           "severity": "warning",
           "category": "invalid_data",
-          "message": "Patient P009: Heart rate of 105 bpm is out of range. Action: medical review recommended."
+          "message": "Patient P009: Heart rate of 105 bpm is out of range. Action: medical review recommended.",
+          "field": "heart_rate",
+          "label": "Heart rate",
+          "value": "105 bpm"
         },
         {
           "rule": "TEMPERATURE_OUT_OF_RANGE",
           "severity": "warning",
           "category": "invalid_data",
-          "message": "Patient P009: Temperature of 38.2 °C is out of range. Action: medical review recommended."
+          "message": "Patient P009: Temperature of 38.2 °C is out of range. Action: medical review recommended.",
+          "field": "temperature",
+          "label": "Temperature",
+          "value": "38.2 °C"
         }
       ]
     },
@@ -181,13 +217,19 @@
           "rule": "INVALID_FORMAT_BIRTH_DATE",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P010: Birth date '15/03/1988' is not a valid date. Expected format: YYYY-MM-DD. Action: query the site."
+          "message": "Patient P010: Birth date '15/03/1988' is not a valid date. Expected format: YYYY-MM-DD. Action: query the site.",
+          "field": "birth_date",
+          "label": "Birth date",
+          "value": "15/03/1988"
         },
         {
           "rule": "INVALID_FORMAT_HEART_RATE",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P010: Heart rate 'seventy' is not a number. Action: query the site."
+          "message": "Patient P010: Heart rate 'seventy' is not a number. Action: query the site.",
+          "field": "heart_rate",
+          "label": "Heart rate",
+          "value": "seventy"
         }
       ]
     },
@@ -203,7 +245,10 @@
           "rule": "DUPLICATE_PATIENT_ID",
           "severity": "critical",
           "category": "invalid_data",
-          "message": "Patient P002: this ID appears 2 times in the file (row 11). Action: query the site."
+          "message": "Patient P002: this ID appears 2 times in the file (row 11). Action: query the site.",
+          "field": "patient_id",
+          "label": "Patient ID",
+          "value": "P002"
         }
       ]
     }

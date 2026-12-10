@@ -3,7 +3,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 
-from app.rules_config import DEFAULT_VITAL_RANGES, VitalRange
+from app.rules_config import DEFAULT_VITAL_RANGES, FIELD_LABELS, VitalRange
 from app.validator import (
     Issue, PatientSummary, is_missing, patient_id_of, summarize, validate_patient,
 )
@@ -39,6 +39,9 @@ def validate_dataset(
                     f"Patient {pid}: this ID appears {id_counts[pid]} times in the file "
                     f"(row {row}). Action: query the site."
                 ),
+                field="patient_id",
+                label=FIELD_LABELS["patient_id"],
+                value=pid,
             ))
 
         results.append(PatientResult(row=row, patient_id=pid, issues=issues,

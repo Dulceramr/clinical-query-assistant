@@ -12,7 +12,7 @@ export default function LoadingMessage() {
   }, [])
 
   return (
-    <p role="status" className="text-sm text-slate-500">
+    <p role="status" className="text-sm text-ink-soft">
       Validating…
       {slow && ' The server may be waking up after being idle. This can take up to a minute.'}
     </p>

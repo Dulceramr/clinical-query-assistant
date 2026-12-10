@@ -27,6 +27,10 @@ class Issue:
     severity: str    # "critical" (red) or "warning" (yellow)
     category: str    # "missing_data" or "invalid_data"
     message: str     # human-readable text shown in the dashboard
+    # Details, so the dashboard can show the issue point by point:
+    field: str | None = None   # CSV column, e.g. "heart_rate"
+    label: str | None = None   # readable name, e.g. "Heart rate"
+    value: str | None = None   # value as shown, e.g. "180 bpm" (None if missing)
 
 
 @dataclass(frozen=True)
@@ -88,6 +92,8 @@ def validate_patient(
                 severity="critical",
                 category="missing_data",
                 message=f"Patient {pid}: {FIELD_LABELS[field]} is missing. Action: query the site.",
+                field=field,
+                label=FIELD_LABELS[field],
             ))
 
     # 2. Parse present values; only well-formed values reach the clinical rules
@@ -120,6 +126,9 @@ def validate_patient(
             severity="critical",
             category="invalid_data",
             message=f"Patient {pid}: birth date {dates['birth_date']} is in the future.",
+            field="birth_date",
+            label=FIELD_LABELS["birth_date"],
+            value=dates["birth_date"].isoformat(),
         ))
 
     if "visit_1_date" in dates and "visit_2_date" in dates:
@@ -133,6 +142,9 @@ def validate_patient(
                     f"Patient {pid}: Visit 2 date ({visit_2}) is before "
                     f"Visit 1 date ({visit_1}). Action required: query the site."
                 ),
+                field="visit_2_date",
+                label="Visit dates",
+                value=f"{visit_1} → {visit_2}",
             ))
 
     for field, vital_range in vital_ranges.items():
@@ -149,6 +161,9 @@ def validate_patient(
                     f"Patient {pid}: {FIELD_LABELS[field]} of {numbers[field]:g} "
                     f"{VITAL_UNITS[field]} is out of range. Action: {action}."
                 ),
+                field=field,
+                label=FIELD_LABELS[field],
+                value=f"{numbers[field]:g} {VITAL_UNITS[field]}",
             ))
 
     if "systolic_bp" in numbers and "diastolic_bp" in numbers:
@@ -162,6 +177,9 @@ def validate_patient(
                     f"Patient {pid}: diastolic BP ({diastolic:g}) is not below "
                     f"systolic BP ({systolic:g}). Values may be swapped. Action: query the site."
                 ),
+                field="diastolic_bp",
+                label="Blood pressure",
+                value=f"{systolic:g} / {diastolic:g} mmHg",
             ))
 
     return issues
@@ -173,6 +191,9 @@ def _format_issue(pid: str, field: str, raw, problem: str) -> Issue:
         severity="critical",
         category="invalid_data",
         message=f"Patient {pid}: {FIELD_LABELS[field]} '{raw}' {problem}. Action: query the site.",
+        field=field,
+        label=FIELD_LABELS[field],
+        value=str(raw),
     )
 
 

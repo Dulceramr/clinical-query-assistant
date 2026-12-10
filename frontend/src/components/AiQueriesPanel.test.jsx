@@ -33,15 +33,14 @@ test('explains that drafts must be reviewed by a person', () => {
   expect(screen.getByText(/review every draft before sending/i)).toBeInTheDocument()
 })
 
-test('sends the patients and shows the summary and queries', async () => {
+test('sends the patients and shows one card per drafted query', async () => {
   const user = userEvent.setup()
   render(<AiQueriesPanel patients={demoResponse.patients} />)
 
   await clickDraft(user)
 
-  expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
-  const list = screen.getByRole('list', { name: /drafted queries/i })
-  expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+  const drafts = await screen.findByRole('region', { name: /drafted queries/i })
+  expect(within(drafts).getAllByRole('article')).toHaveLength(2)
 
   const [url, options] = fetchMock.mock.calls[0]
   expect(url).toMatch(/\/api\/draft-queries$/)
@@ -80,7 +79,7 @@ test('the button is disabled while waiting, so nobody pays twice', async () => {
 
   expect(screen.getByRole('button', { name: /drafting/i })).toBeDisabled()
   finish({ ok: true, status: 200, json: () => Promise.resolve(AI_RESULT) })
-  expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: /drafted queries/i })).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 
@@ -115,7 +114,7 @@ describe('access codes', () => {
     await user.type(await screen.findByLabelText(/access code/i), 'acme-ana')
     await user.click(screen.getByRole('button', { name: /use code/i }))
 
-    expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: /drafted queries/i })).toBeInTheDocument()
     expect(fetchMock.mock.calls[1][1].headers['X-Access-Code']).toBe('acme-ana')
     expect(screen.queryByLabelText(/access code/i)).not.toBeInTheDocument()
   })
@@ -127,7 +126,7 @@ describe('access codes', () => {
 
     await clickDraft(user)
 
-    expect(await screen.findByText(AI_RESULT.summary)).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: /drafted queries/i })).toBeInTheDocument()
     expect(fetchMock.mock.calls[0][1].headers['X-Access-Code']).toBe('acme-ana')
   })
 
@@ -153,4 +152,54 @@ test('says when a typed access code is not valid', async () => {
   await user.click(screen.getByRole('button', { name: /use code/i }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(/that access code is not valid/i)
+})
+
+describe('reading the result quickly', () => {
+  async function draft(user) {
+    render(<AiQueriesPanel patients={demoResponse.patients} vitalRanges={demoResponse.vital_ranges} />)
+    await clickDraft(user)
+    return screen.findByRole('region', { name: /drafted queries/i })
+  }
+
+  test('shows the numbers at a glance, from the validation (not from AI)', async () => {
+    const user = userEvent.setup()
+    await draft(user)
+
+    const overview = screen.getByRole('list', { name: /overview/i })
+    expect(overview).toHaveTextContent('8 critical')
+    expect(overview).toHaveTextContent('1 needs review')
+    expect(overview).toHaveTextContent('1 missing data')
+    expect(overview).toHaveTextContent('2 clean')
+  })
+
+  test('the AI summary is hidden until the reader asks for it', async () => {
+    const user = userEvent.setup()
+    await draft(user)
+    const toggle = screen.getByRole('button', { name: /ai summary/i })
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(AI_RESULT.summary)).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(AI_RESULT.summary)).toBeInTheDocument()
+  })
+
+  test('each card shows the patient issues point by point, then the draft query', async () => {
+    const user = userEvent.setup()
+    await draft(user)
+
+    const card = screen.getByRole('article', { name: /P007/ })
+    const items = within(card).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent(/temperature.*not recorded/i)
+    expect(items[1]).toHaveTextContent(/heart rate.*110 bpm/i)
+    expect(card).toHaveTextContent(AI_RESULT.queries[0].query)
+  })
+
+  test('a draft for a row that is not in the data still shows the query', async () => {
+    respondWith(200, { ...AI_RESULT, queries: [{ row: 99, patient_id: 'P099', query: 'Please check P099.' }] })
+    const user = userEvent.setup()
+    await draft(user)
+    expect(screen.getByRole('article', { name: /P099/ })).toHaveTextContent('Please check P099.')
+  })
 })

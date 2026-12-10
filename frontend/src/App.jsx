@@ -68,22 +68,28 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
-          <h1 className="text-2xl font-bold text-slate-900">Clinical Query Assistant</h1>
-          <p className="text-sm text-slate-600">
+      <header className="bg-matcha-700 text-butter">
+        <div className="mx-auto max-w-6xl px-4 pb-7 pt-8 sm:px-6 sm:pb-9 sm:pt-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-butter/80">
+            For clinical research associates
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
+            Clinical <span className="font-serif font-normal italic">Query</span> Assistant
+          </h1>
+          <p className="mt-3 max-w-xl font-serif text-xl italic leading-snug text-butter/90 sm:text-2xl">
             Finds inconsistencies in clinical trial data so CRAs can query sites faster.
           </p>
         </div>
+        <div aria-hidden="true" className="h-2 bg-matcha-400" />
       </header>
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-        <p className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
+        <p className="rounded-xl bg-ochre-50 px-4 py-2 text-sm text-ochre-700 ring-1 ring-ochre-700/20">
           Synthetic data only. The default validation ranges are demo values, not medical criteria.
         </p>
 
         {staticDemo && (
-          <section role="note" aria-label="Online demo" className="rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-950 ring-1 ring-sky-200">
+          <section role="note" aria-label="Online demo" className="rounded-lg bg-matcha-50 px-4 py-3 text-sm text-ink ring-1 ring-matcha-800/20">
             <strong>Online demo.</strong> This page has no server, so it shows saved results for the
             sample dataset. Uploading your own CSV, custom ranges and AI drafts need the Python
             backend: <a className="font-medium underline" href={REPO_URL}>run it locally</a>.
@@ -100,7 +106,7 @@ export default function App() {
         {!staticDemo && <RangesEditor applied={customRanges} onApply={applyRanges} disabled={loading} />}
 
         {error && (
-          <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">
+          <p role="alert" className="rounded-lg bg-chili-50 px-4 py-3 text-sm text-chili-700 ring-1 ring-chili-600/20">
             {error}
           </p>
         )}
@@ -117,7 +123,7 @@ export default function App() {
               />
               <div className="flex items-center gap-3">
                 {result.custom_ranges && (
-                  <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+                  <span className="rounded-full bg-matcha-50 px-3 py-1 text-xs font-semibold text-matcha-800 ring-1 ring-matcha-800/20">
                     Custom ranges applied
                   </span>
                 )}
@@ -128,9 +134,9 @@ export default function App() {
               <div className="min-w-0 lg:col-span-2">
                 <PatientTable patients={visiblePatients} selectedRow={selectedRow} onSelect={setSelectedRow} />
               </div>
-              {selectedPatient && <PatientDetail patient={selectedPatient} onClose={closeDetail} />}
+              {selectedPatient && <PatientDetail patient={selectedPatient} vitalRanges={result.vital_ranges} onClose={closeDetail} />}
             </div>
-            <AiQueriesPanel key={loadCount} available={!staticDemo} patients={result.patients} onResult={(r) => setAiQueries(r.queries)} />
+            <AiQueriesPanel key={loadCount} available={!staticDemo} patients={result.patients} vitalRanges={result.vital_ranges} onResult={(r) => setAiQueries(r.queries)} />
           </>
         )}
       </main>
