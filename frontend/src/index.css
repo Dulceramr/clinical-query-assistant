@@ -16,6 +16,12 @@
   --color-ink-soft: #5c5e55;
   --color-butter: #f3f0c2;
 
+  /* Hero, taken from the ramen packet. Cream on this green is 1.9:1, so it is only
+     for the giant title; anything smaller uses ramen-ink (5.8:1). */
+  --color-ramen: #85be77;
+  --color-ramen-cream: #e0f4c1;
+  --color-ramen-ink: #1f3a0e;
+
   --color-matcha-50: #eef5e1;
   --color-matcha-100: #e0edc6;
   --color-matcha-400: #8db842; /* the packet green: decoration and backgrounds only */
@@ -33,18 +39,6 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-}
-
-/* Hero: brand green at the top that fades into the cream page. */
-.hero-fade {
-  background: linear-gradient(
-    180deg,
-    var(--color-matcha-700) 0%,
-    var(--color-matcha-700) 38%,
-    var(--color-matcha-400) 52%,
-    var(--color-butter) 66%,
-    var(--color-paper) 80%
-  );
 }
 
 /* The hand-drawn loop draws itself, then the little lines pop in. */
