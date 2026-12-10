@@ -1,45 +1,114 @@
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import EmailsPanel from './EmailsPanel'
+import { SIGNATURE_KEY } from '../signature'
 import demoResponse from '../demo/demoResponse.json'
 
 const TODAY = new Date(2026, 11, 10)
 const props = { patients: demoResponse.patients, vitalRanges: demoResponse.vital_ranges, today: TODAY }
+
+beforeEach(() => localStorage.clear())
+
+async function openFollowUp(user) {
+  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
+  return screen.getByRole('region', { name: /site follow-up email/i })
+}
 
 test('the emails are closed until the CRA opens one', () => {
   render(<EmailsPanel {...props} />)
   expect(screen.getByRole('heading', { name: /emails ready to copy/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /site follow-up email/i })).toHaveAttribute('aria-expanded', 'false')
   expect(screen.getByRole('button', { name: /escalation to the medical monitor/i })).toHaveAttribute('aria-expanded', 'false')
-  expect(screen.queryByText(/dear/i)).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: /site follow-up email/i })).not.toBeInTheDocument()
 })
 
-test('opens the follow-up email and copies the subject and the body separately', async () => {
+test('opens like a new message: To, Cc, subject and body, all editable', async () => {
   const user = userEvent.setup()
   render(<EmailsPanel {...props} />)
-  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
+  const email = await openFollowUp(user)
 
-  const email = screen.getByRole('region', { name: /site follow-up email/i })
-  expect(within(email).getByText(/open data queries \(8 patients\)/i)).toBeInTheDocument()
-  expect(within(email).getByText(/dear \[site coordinator name\]/i)).toBeInTheDocument()
+  expect(within(email).getByRole('textbox', { name: /^to$/i })).toHaveValue('')
+  expect(within(email).getByRole('textbox', { name: /^cc$/i })).toHaveValue('')
+  expect(within(email).getByRole('textbox', { name: /subject/i })).toHaveValue(
+    'DEMO-001 · Site 001 · Open data queries (8 patients) · response due 17 Dec 2026',
+  )
+  expect(within(email).getByRole('textbox', { name: /body/i }).value).toMatch(/^Dear \[Site coordinator name\],/)
+  expect(within(email).queryByRole('link')).not.toBeInTheDocument() // copy and paste, no email app
+})
+
+test('copies recipients, subject and body separately', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+
+  await user.type(within(email).getByRole('textbox', { name: /^to$/i }), 'coordinator@site001.example')
+  await user.click(within(email).getByRole('button', { name: /copy to recipients/i }))
+  expect(await navigator.clipboard.readText()).toBe('coordinator@site001.example')
+
+  await user.type(within(email).getByRole('textbox', { name: /^cc$/i }), 'pi@site001.example')
+  await user.click(within(email).getByRole('button', { name: /copy cc recipients/i }))
+  expect(await navigator.clipboard.readText()).toBe('pi@site001.example')
 
   await user.click(within(email).getByRole('button', { name: /copy subject/i }))
-  expect(await navigator.clipboard.readText()).toMatch(/^DEMO-001 · Site 001 · Open data queries/)
+  expect(await navigator.clipboard.readText()).toMatch(/^DEMO-001 · Site 001/)
   expect(within(email).getByRole('button', { name: /copy subject/i })).toHaveTextContent(/copied/i)
 
   await user.click(within(email).getByRole('button', { name: /copy body/i }))
   expect(await navigator.clipboard.readText()).toMatch(/^Dear \[Site coordinator name\],/)
 })
 
-test('can open the email in the email app with subject and body filled in', async () => {
+test('copy buttons for empty recipients are disabled', async () => {
   const user = userEvent.setup()
   render(<EmailsPanel {...props} />)
-  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
+  const email = await openFollowUp(user)
+  expect(within(email).getByRole('button', { name: /copy to recipients/i })).toBeDisabled()
+})
 
-  const link = screen.getByRole('link', { name: /open in email app/i })
-  expect(link.getAttribute('href')).toMatch(/^mailto:\?subject=DEMO-001/)
-  expect(decodeURIComponent(link.getAttribute('href'))).toContain('Dear [Site coordinator name],')
+test('copies what the CRA edited, and can go back to the template', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+  const body = within(email).getByRole('textbox', { name: /body/i })
+
+  await user.clear(body)
+  await user.type(body, 'Hi Ana, a few items for Site 001.')
+  await user.click(within(email).getByRole('button', { name: /copy body/i }))
+  expect(await navigator.clipboard.readText()).toBe('Hi Ana, a few items for Site 001.')
+
+  await user.click(within(email).getByRole('button', { name: /reset to template/i }))
+  expect(body.value).toMatch(/^Dear \[Site coordinator name\],/)
+})
+
+test('edits are kept when switching between the two emails', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+  await user.type(within(email).getByRole('textbox', { name: /^to$/i }), 'ana@site001.example')
+
+  await user.click(screen.getByRole('button', { name: /escalation to the medical monitor/i }))
+  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
+  expect(screen.getByRole('textbox', { name: /^to$/i })).toHaveValue('ana@site001.example')
+})
+
+test('the signature form fills in who sends the email, and is remembered', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+
+  await user.click(screen.getByRole('button', { name: /your signature/i }))
+  const form = screen.getByRole('group', { name: /your signature/i })
+  await user.type(within(form).getByRole('textbox', { name: /name/i }), 'Dulce Ramírez')
+  await user.type(within(form).getByRole('textbox', { name: /company/i }), 'Acme CRO')
+
+  const body = within(email).getByRole('textbox', { name: /body/i }).value
+  expect(body).toContain('Kind regards,\nDulce Ramírez\nClinical Research Associate\nAcme CRO')
+  expect(JSON.parse(localStorage.getItem(SIGNATURE_KEY)).name).toBe('Dulce Ramírez')
+
+  unmount()
+  render(<EmailsPanel {...props} />)
+  const again = await openFollowUp(user)
+  expect(within(again).getByRole('textbox', { name: /body/i }).value).toContain('Dulce Ramírez')
 })
 
 test('the escalation email lists critical values for the medical monitor', async () => {
@@ -48,8 +117,8 @@ test('the escalation email lists critical values for the medical monitor', async
   await user.click(screen.getByRole('button', { name: /escalation to the medical monitor/i }))
 
   const email = screen.getByRole('region', { name: /escalation to the medical monitor/i })
-  expect(within(email).getByText(/^URGENT/)).toBeInTheDocument()
-  expect(within(email).getByText(/systolic bp 210 mmhg/i)).toBeInTheDocument()
+  expect(within(email).getByRole('textbox', { name: /subject/i }).value).toMatch(/^URGENT/)
+  expect(within(email).getByRole('textbox', { name: /body/i }).value).toMatch(/Systolic BP 210 mmHg/)
 })
 
 test('without critical values there is no escalation email', () => {

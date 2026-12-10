@@ -2,11 +2,13 @@
 // They are built from the validation results with templates, not with AI:
 // free, instant, and they always say exactly what the rules found.
 import { describeIssue } from './issueInfo'
+import { DEFAULT_SIGNATURE, formatSignature } from './signature'
 
 const STUDY = 'DEMO-001'
 const SITE = 'Site 001'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const BUSINESS_DAYS_TO_RESPOND = 5
+const DEFAULT_SIGNATURE_TEXT = formatSignature(DEFAULT_SIGNATURE)
 const SYNTHETIC_NOTE = 'Note: this email was generated from synthetic data in a demo application.'
 
 export function formatDate(date) {
@@ -57,7 +59,7 @@ function siteLine(issue) {
 }
 
 /** Follow-up email to the site: every open data query, grouped by patient. */
-export function buildFollowUpEmail(patients, { today = new Date() } = {}) {
+export function buildFollowUpEmail(patients, { today = new Date(), signature = DEFAULT_SIGNATURE_TEXT } = {}) {
   const toQuery = patients
     .map((patient) => ({ patient, issues: patient.issues.filter(needsSiteQuery) }))
     .filter(({ issues }) => issues.length > 0)
@@ -77,7 +79,7 @@ export function buildFollowUpEmail(patients, { today = new Date() } = {}) {
       ...sections,
       `Please review them against the source documents and update the EDC by ${due}. ` +
         'Let me know if you have any questions.',
-      'Kind regards,\n[Your name]\nClinical Research Associate',
+      `Kind regards,\n${signature}`,
       SYNTHETIC_NOTE,
     ].join('\n\n'),
   }
@@ -98,7 +100,7 @@ function findingLine({ patient, issue }, vitalRanges) {
 }
 
 /** Escalation to the medical monitor: critical vital signs are a possible safety issue. */
-export function buildEscalationEmail(patients, { today = new Date(), vitalRanges = [] } = {}) {
+export function buildEscalationEmail(patients, { today = new Date(), vitalRanges = [], signature = DEFAULT_SIGNATURE_TEXT } = {}) {
   const criticalFindings = clinicalFindings(patients, 'critical')
   if (criticalFindings.length === 0) return null
 
@@ -119,7 +121,7 @@ export function buildEscalationEmail(patients, { today = new Date(), vitalRanges
         : []),
       'The site has been asked to verify the values against the source documents. Please advise ' +
         'whether any of them should be assessed as an adverse event.',
-      'Kind regards,\n[Your name]\nClinical Research Associate',
+      `Kind regards,\n${signature}`,
       SYNTHETIC_NOTE,
     ].join('\n\n'),
   }

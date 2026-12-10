@@ -88,6 +88,6 @@ test('the ready-to-copy emails work without a backend, because they use no AI', 
 
   await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
   const email = screen.getByRole('region', { name: /site follow-up email/i })
-  expect(within(email).getByText(/dear \[site coordinator name\]/i)).toBeInTheDocument()
+  expect(within(email).getByRole('textbox', { name: /body/i }).value).toMatch(/^Dear \[Site coordinator name\]/)
   expect(fetchMock).not.toHaveBeenCalled()
 })

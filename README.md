@@ -11,12 +11,14 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 
 ## Emails ready to copy
 
-After the review, the app builds the two emails a CRA usually sends, with a subject and a body to copy (or open in the email app):
+After the review, the app builds the two emails a CRA usually sends, in a simulated "new message" window: To, Cc, subject and body are editable, and each has its own copy button to paste into any email app.
 
 - **📧 Site follow-up email** to the site coordinator: every open data query, point by point per patient, with a response due date 5 business days later.
 - **🚨 Escalation to the medical monitor**, only when there are critical vital signs: a possible safety issue (adverse event). Values outside the normal range are listed for information, and blood pressure that looks swapped is treated as a data error, not a clinical finding.
 
 They are built from the validation results with templates, **not AI**: free, instant, and they work in the online demo too. Names stay as `[placeholders]` and patients appear by subject ID only.
+
+**✍️ Your signature** (name, role, company, phone, email) goes under “Kind regards,”. It is saved in this browser only (localStorage), never on the server.
 
 ## Validation rules
 

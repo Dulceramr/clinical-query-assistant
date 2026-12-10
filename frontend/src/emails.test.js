@@ -92,3 +92,13 @@ test('a critical value is still escalated when the same patient also has swapped
   expect(email.body).toContain('- P008 (row 8): Heart rate 180 bpm')
   expect(email.body).not.toContain('Systolic BP')
 })
+
+describe('signature', () => {
+  test('both emails end with the signature of the person who sends them', () => {
+    const options = { today: TODAY, vitalRanges: demoResponse.vital_ranges, signature: 'Dulce Ramírez\nClinical Research Associate\nAcme CRO' }
+    for (const email of [buildFollowUpEmail(patients, options), buildEscalationEmail(patients, options)]) {
+      expect(email.body).toContain('Kind regards,\nDulce Ramírez\nClinical Research Associate\nAcme CRO')
+      expect(email.body).not.toContain('[Your name]')
+    }
+  })
+})
