@@ -4,6 +4,7 @@ import { fetchDemo, isStaticDemo, validateFile } from './api'
 import { filterPatients } from './filters'
 import { loadSavedRanges, saveRanges } from './storage'
 import AiQueriesPanel from './components/AiQueriesPanel'
+import EmailsPanel from './components/EmailsPanel'
 import ExportButton from './components/ExportButton'
 import FilterBar from './components/FilterBar'
 import LoadingMessage from './components/LoadingMessage'
@@ -137,6 +138,7 @@ export default function App() {
               {selectedPatient && <PatientDetail patient={selectedPatient} vitalRanges={result.vital_ranges} onClose={closeDetail} />}
             </div>
             <AiQueriesPanel key={loadCount} available={!staticDemo} patients={result.patients} vitalRanges={result.vital_ranges} onDraftsChange={setAiQueries} />
+            <EmailsPanel patients={result.patients} vitalRanges={result.vital_ranges} />
           </>
         )}
       </main>

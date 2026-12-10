@@ -9,6 +9,15 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 > 🚧 Work in progress, built with test-driven development (TDD).
 > All patient data in this project is **synthetic**. No real patient data is used.
 
+## Emails ready to copy
+
+After the review, the app builds the two emails a CRA usually sends, with a subject and a body to copy (or open in the email app):
+
+- **📧 Site follow-up email** to the site coordinator: every open data query, point by point per patient, with a response due date 5 business days later.
+- **🚨 Escalation to the medical monitor**, only when there are critical vital signs: a possible safety issue (adverse event). Values outside the normal range are listed for information, and blood pressure that looks swapped is treated as a data error, not a clinical finding.
+
+They are built from the validation results with templates, **not AI**: free, instant, and they work in the online demo too. Names stay as `[placeholders]` and patients appear by subject ID only.
+
 ## Validation rules
 
 All rules, ranges, severity levels and the CSV export format are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.

@@ -80,3 +80,14 @@ test('explains that AI drafts need the backend instead of showing the button', a
   expect(within(ai).queryByRole('button', { name: /with ai/i })).not.toBeInTheDocument()
   expect(within(ai).getByText(/needs the backend/i)).toBeInTheDocument()
 })
+
+test('the ready-to-copy emails work without a backend, because they use no AI', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await loadDemo(user)
+
+  await user.click(screen.getByRole('button', { name: /site follow-up email/i }))
+  const email = screen.getByRole('region', { name: /site follow-up email/i })
+  expect(within(email).getByText(/dear \[site coordinator name\]/i)).toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalled()
+})
