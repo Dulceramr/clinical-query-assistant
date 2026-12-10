@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { buildEscalationEmail, buildFollowUpEmail } from '../emails'
 import { formatSignature, loadSignature, saveSignature } from '../signature'
+import { groupMembers, loadBook, mergeRecipients, saveBook } from '../contacts'
+import ContactsManager from './ContactsManager'
 
 const SIGNATURE_LABELS = { name: 'Name', role: 'Role', company: 'Company', phone: 'Phone', email: 'Email' }
 
@@ -14,6 +16,8 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
   const [drafts, setDrafts] = useState({})       // edits per email: { to, cc, subject?, body? }
   const [signature, setSignature] = useState(loadSignature)
   const [signatureOpen, setSignatureOpen] = useState(false)
+  const [book, setBook] = useState(loadBook)
+  const [contactsOpen, setContactsOpen] = useState(false)
 
   const signatureText = formatSignature(signature)
   const followUp = buildFollowUpEmail(patients, { today, signature: signatureText })
@@ -32,6 +36,11 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
     saveSignature(next)
   }
 
+  function updateBook(next) {
+    setBook(next)
+    saveBook(next)
+  }
+
   function updateDraft(id, changes) {
     setDrafts((all) => ({ ...all, [id]: { ...all[id], ...changes } }))
   }
@@ -48,6 +57,16 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
             part into your email. Use subject IDs only, never personal data.
           </p>
         </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setContactsOpen((o) => !o)}
+          aria-expanded={contactsOpen}
+          aria-controls="contacts-manager"
+          className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-matcha-800 ring-1 ring-matcha-800/30 hover:bg-matcha-50"
+        >
+          <span aria-hidden="true">👥</span> Contacts
+        </button>
         <button
           type="button"
           onClick={() => setSignatureOpen((o) => !o)}
@@ -57,6 +76,7 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
         >
           <span aria-hidden="true">✍️</span> Your signature
         </button>
+        </div>
       </div>
 
       {signatureOpen && (
@@ -81,6 +101,8 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
           </div>
         </fieldset>
       )}
+
+      {contactsOpen && <ContactsManager book={book} onChange={updateBook} />}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {emails.map((e) => (
@@ -107,6 +129,7 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
           key={current.id}
           {...current}
           draft={drafts[current.id] ?? {}}
+          book={book}
           onChange={(changes) => updateDraft(current.id, changes)}
         />
       )}
@@ -115,7 +138,7 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
 }
 
 /** A simulated "new message" window. Edited parts win over the template. */
-function Composer({ id, title, to, template, draft, onChange }) {
+function Composer({ id, title, to, template, draft, book, onChange }) {
   const [copied, setCopied] = useState(null)
   const values = {
     to: draft.to ?? '',
@@ -128,6 +151,10 @@ function Composer({ id, title, to, template, draft, onChange }) {
   async function copy(part) {
     await navigator.clipboard.writeText(values[part])
     setCopied(part)
+  }
+  const pick = (part) => (recipients) => {
+    onChange({ [part]: mergeRecipients(values[part], recipients) })
+    setCopied(null)
   }
   const field = (part) => ({
     value: values[part],
@@ -153,9 +180,9 @@ function Composer({ id, title, to, template, draft, onChange }) {
         )}
       </div>
 
-      <HeaderRow id={id} part="to" label="To" placeholder="name@site.example; …" field={field('to')}
+      <HeaderRow id={id} part="to" label="To" placeholder="name@site.example; …" field={field('to')} book={book} onPick={pick('to')}
         copyLabel="Copy To recipients" copied={copied === 'to'} onCopy={() => copy('to')} />
-      <HeaderRow id={id} part="cc" label="Cc" placeholder="Optional" field={field('cc')}
+      <HeaderRow id={id} part="cc" label="Cc" placeholder="Optional" field={field('cc')} book={book} onPick={pick('cc')}
         copyLabel="Copy Cc recipients" copied={copied === 'cc'} onCopy={() => copy('cc')} />
       <HeaderRow id={id} part="subject" label="Subject" field={field('subject')} bold
         copyLabel="Copy subject" copied={copied === 'subject'} onCopy={() => copy('subject')} />
@@ -176,19 +203,49 @@ function Composer({ id, title, to, template, draft, onChange }) {
   )
 }
 
-function HeaderRow({ id, part, label, placeholder, field, bold, copyLabel, copied, onCopy }) {
+function HeaderRow({ id, part, label, placeholder, field, bold, book, onPick, copyLabel, copied, onCopy }) {
   return (
-    <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-2">
-      <label htmlFor={`${id}-${part}`} className="w-16 shrink-0 text-sm text-ink-soft">{label}</label>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-ink/10 px-4 py-2">
+      <label htmlFor={`${id}-${part}`} className="w-14 shrink-0 text-sm text-ink-soft">{label}</label>
       <input
         id={`${id}-${part}`}
         {...field}
         placeholder={placeholder}
         autoComplete="off"
-        className={`min-w-0 flex-1 bg-transparent py-1 text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none ${bold ? 'font-semibold' : ''}`}
+        className={`min-w-[13rem] flex-1 bg-transparent py-1 text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none ${bold ? 'font-semibold' : ''}`}
       />
-      <CopyButton label={copyLabel} copied={copied} onClick={onCopy} disabled={!field.value.trim()} />
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {onPick && book.contacts.length > 0 && <RecipientPicker label={label} book={book} onPick={onPick} />}
+        <CopyButton label={copyLabel} copied={copied} onClick={onCopy} disabled={!field.value.trim()} />
+      </div>
     </div>
+  )
+}
+
+/** "+ Add" menu: a whole group or one contact. */
+function RecipientPicker({ label, book, onPick }) {
+  function choose(event) {
+    const [kind, index] = event.target.value.split(':')
+    if (kind === 'group') onPick(groupMembers(book, book.groups[Number(index)]))
+    if (kind === 'contact') onPick([book.contacts[Number(index)]])
+  }
+  return (
+    <select
+      aria-label={`Add to ${label}`}
+      value=""
+      onChange={choose}
+      className="max-w-32 shrink-0 rounded-full bg-white px-2 py-1 text-xs font-semibold text-matcha-800 ring-1 ring-matcha-800/30 hover:bg-matcha-50"
+    >
+      <option value="" disabled>+ Add</option>
+      {book.groups.length > 0 && (
+        <optgroup label="Groups">
+          {book.groups.map((g, i) => <option key={g.name} value={`group:${i}`}>{g.name}</option>)}
+        </optgroup>
+      )}
+      <optgroup label="Contacts">
+        {book.contacts.map((c, i) => <option key={c.email} value={`contact:${i}`}>{c.name || c.email}</option>)}
+      </optgroup>
+    </select>
   )
 }
 

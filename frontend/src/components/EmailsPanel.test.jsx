@@ -133,3 +133,31 @@ test('shows nothing when every patient is clean', () => {
   const { container } = render(<EmailsPanel {...props} patients={clean} />)
   expect(container).toBeEmptyDOMElement()
 })
+
+test('contacts and groups are picked into To and Cc, and remembered in this browser', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<EmailsPanel {...props} />)
+  await user.click(screen.getByRole('button', { name: /contacts/i }))
+  await user.click(screen.getByRole('button', { name: /add example contacts/i }))
+  unmount()
+
+  render(<EmailsPanel {...props} />) // after a reload
+  const email = await openFollowUp(user)
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Site 001 team')
+  expect(within(email).getByRole('textbox', { name: /^to$/i })).toHaveValue(
+    'Ana López <ana.lopez@site001.example.org>, Dr. Luis Ruiz <luis.ruiz@site001.example.org>',
+  )
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to cc/i }), 'Dr. Sofía Mena')
+  expect(within(email).getByRole('textbox', { name: /^cc$/i })).toHaveValue('Dr. Sofía Mena <sofia.mena@sponsor.example.org>')
+
+  // Picking someone who is already there does not repeat them.
+  await user.selectOptions(within(email).getByRole('combobox', { name: /add to to/i }), 'Ana López')
+  expect(within(email).getByRole('textbox', { name: /^to$/i }).value.match(/ana\.lopez/g)).toHaveLength(1)
+})
+
+test('without contacts there is nothing to pick', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  const email = await openFollowUp(user)
+  expect(within(email).queryByRole('combobox')).not.toBeInTheDocument()
+})

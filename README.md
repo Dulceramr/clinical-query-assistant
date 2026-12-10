@@ -20,6 +20,8 @@ They are built from the validation results with templates, **not AI**: free, ins
 
 **✍️ Your signature** (name, role, company, phone, email) goes under “Kind regards,”. It is saved in this browser only (localStorage), never on the server.
 
+**👥 Contacts** keeps the people you email often, with their role, and groups such as "Site 001 team". Add them one by one, or paste the To/Cc line of an old email (`Ana López <ana@site.org>; "Ruiz, Luis" <luis@site.org>`) and save it as a group. Then pick a group or a contact in the To and Cc fields. Contacts are saved in this browser only: they never go to the server or to the AI. The online demo offers fictional example contacts (`example.org`).
+
 ## Validation rules
 
 All rules, ranges, severity levels and the CSV export format are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.

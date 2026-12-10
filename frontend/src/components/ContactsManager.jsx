@@ -1,0 +1,157 @@
+import { useState } from 'react'
+import {
+  ROLES, SAMPLE_BOOK, addContacts, addGroup, groupMembers, isEmail, parseRecipients,
+  removeContact, removeGroup,
+} from '../contacts'
+
+const input = 'mt-1 block w-full rounded-lg bg-white px-3 py-1.5 text-sm font-normal ring-1 ring-ink/20 focus:outline-none focus:ring-2 focus:ring-matcha-700'
+const smallButton = 'rounded-full bg-white px-3 py-1 text-xs font-semibold text-matcha-800 ring-1 ring-matcha-800/30 hover:bg-matcha-50'
+
+/** Contacts and groups for the To and Cc fields. Saved in this browser only. */
+export default function ContactsManager({ book, onChange }) {
+  const [person, setPerson] = useState({ name: '', email: '', role: 'Site coordinator' })
+  const [pasted, setPasted] = useState('')
+  const [groupName, setGroupName] = useState('')
+  const [message, setMessage] = useState(null) // { kind: 'status' | 'alert', text }
+
+  function addOne(event) {
+    event.preventDefault()
+    if (!isEmail(person.email.trim())) {
+      setMessage({ kind: 'alert', text: 'Please enter a valid email, like name@site.org.' })
+      return
+    }
+    onChange(addContacts(book, [person]))
+    setPerson({ ...person, name: '', email: '' })
+    setMessage({ kind: 'status', text: `${person.name.trim() || person.email.trim()} added.` })
+  }
+
+  function importLine(event) {
+    event.preventDefault()
+    const people = parseRecipients(pasted)
+    if (people.length === 0) {
+      setMessage({ kind: 'alert', text: 'No email addresses found. Paste the To or Cc line of an email.' })
+      return
+    }
+    let next = addContacts(book, people)
+    const name = groupName.trim()
+    if (name) next = addGroup(next, name, people.map((p) => p.email))
+    onChange(next)
+    setPasted('')
+    setGroupName('')
+    const count = `${people.length} contact${people.length === 1 ? '' : 's'} added`
+    setMessage({ kind: 'status', text: name ? `${count} to the group “${name}”.` : `${count}.` })
+  }
+
+  return (
+    <fieldset id="contacts-manager" className="mt-4 rounded-2xl bg-paper p-4 ring-1 ring-ink/10">
+      <legend className="sr-only">Contacts</legend>
+      <p className="text-sm text-ink-soft">
+        People you email often, to pick them in To and Cc. Saved in this browser only: they never go
+        to the server or to the AI.
+      </p>
+
+      {message && (
+        <p role={message.kind} className={`mt-3 rounded-lg px-3 py-2 text-sm ${message.kind === 'alert'
+          ? 'bg-chili-50 text-chili-700' : 'bg-matcha-50 text-matcha-800'}`}>
+          {message.text}
+        </p>
+      )}
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <form aria-label="Add a contact" onSubmit={addOne} className="rounded-xl bg-white p-4 ring-1 ring-ink/10">
+          <h3 className="font-display text-lg font-bold text-ink">Add a contact</h3>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-ink">Name
+              <input className={input} value={person.name} maxLength={100} autoComplete="off"
+                onChange={(e) => setPerson({ ...person, name: e.target.value })} />
+            </label>
+            <label className="text-sm font-semibold text-ink">Email
+              <input className={input} value={person.email} maxLength={254} autoComplete="off"
+                onChange={(e) => setPerson({ ...person, email: e.target.value })} />
+            </label>
+            <label className="text-sm font-semibold text-ink">Role
+              <select className={input} value={person.role} onChange={(e) => setPerson({ ...person, role: e.target.value })}>
+                {ROLES.map((role) => <option key={role}>{role}</option>)}
+              </select>
+            </label>
+            <div className="flex items-end">
+              <button type="submit" className="rounded-full bg-matcha-700 px-4 py-2 text-sm font-semibold text-butter hover:bg-matcha-800">
+                Add contact
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <form aria-label="Paste recipients" onSubmit={importLine} className="rounded-xl bg-white p-4 ring-1 ring-ink/10">
+          <h3 className="font-display text-lg font-bold text-ink">Paste recipients</h3>
+          <p className="text-xs text-ink-soft">Copy the To or Cc line of an old email and paste it here.</p>
+          <label className="mt-2 block text-sm font-semibold text-ink">Recipients line
+            <textarea className={input} rows={2} value={pasted} maxLength={5000}
+              placeholder="Ana López <ana@site.org>; Dr. Ruiz <ruiz@site.org>"
+              onChange={(e) => setPasted(e.target.value)} />
+          </label>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="flex-1 text-sm font-semibold text-ink">Group name (optional)
+              <input className={input} value={groupName} maxLength={100} placeholder="Site 001 team" autoComplete="off"
+                onChange={(e) => setGroupName(e.target.value)} />
+            </label>
+            <button type="submit" className="rounded-full bg-matcha-700 px-4 py-2 text-sm font-semibold text-butter hover:bg-matcha-800">
+              Import
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {book.contacts.length === 0 ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-soft">
+          No contacts yet.
+          <button type="button" className={smallButton} onClick={() => onChange(SAMPLE_BOOK)}>
+            Add example contacts
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Contacts</h3>
+            <ul aria-label="Contacts" className="mt-2 divide-y divide-ink/10 rounded-xl bg-white ring-1 ring-ink/10">
+              {book.contacts.map((c) => (
+                <li key={c.email} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-semibold text-ink">{c.name || c.email}</span>
+                    {c.name && <span className="block truncate font-mono text-xs text-ink-soft">{c.email}</span>}
+                    <span className="block text-xs text-ink-soft">{c.role}</span>
+                  </span>
+                  <button type="button" className={smallButton} aria-label={`Remove contact ${c.name || c.email}`}
+                    onClick={() => onChange(removeContact(book, c.email))}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {book.groups.length > 0 && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Groups</h3>
+              <ul aria-label="Groups" className="mt-2 divide-y divide-ink/10 rounded-xl bg-white ring-1 ring-ink/10">
+                {book.groups.map((g) => (
+                  <li key={g.name} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                    <span className="min-w-0">
+                      <span className="font-semibold text-ink">{g.name}</span>
+                      <span className="block text-xs text-ink-soft">
+                        {groupMembers(book, g).map((c) => c.name || c.email).join(' · ') || 'No members'}
+                      </span>
+                    </span>
+                    <button type="button" className={smallButton} aria-label={`Remove group ${g.name}`}
+                      onClick={() => onChange(removeGroup(book, g.name))}>
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </fieldset>
+  )
+}
