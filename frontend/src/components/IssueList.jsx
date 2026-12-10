@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { describeIssue } from '../issueInfo'
+import { edcQuery } from '../edcQueries'
 
 // Severity in color, icon and words, so it is clear for color-blind readers too.
 const SEVERITY = {
@@ -22,9 +23,16 @@ export default function IssueList({ issues, vitalRanges }) {
 
 function IssueItem({ issue, vitalRanges }) {
   const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
   const detailsId = useId()
   const info = describeIssue(issue, vitalRanges)
   const severity = SEVERITY[issue.severity] ?? SEVERITY.critical
+  const query = edcQuery(issue, vitalRanges)
+
+  async function copyQuery() {
+    await navigator.clipboard.writeText(query)
+    setCopied(true)
+  }
 
   // Issues from an older server have no label: show the full message instead.
   if (!issue.label) {
@@ -59,6 +67,16 @@ function IssueItem({ issue, vitalRanges }) {
           <span className={`text-xs font-semibold ${severity.text}`}>
             <span aria-hidden="true">{severity.icon} </span>{severity.word}
           </span>
+          {query && (
+            <button
+              type="button"
+              onClick={copyQuery}
+              aria-label={`Copy EDC query for ${issue.label.toLowerCase()}`}
+              className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-matcha-800 ring-1 ring-matcha-800/30 hover:bg-matcha-50"
+            >
+              {copied ? 'Copied ✓' : 'Copy EDC query'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -68,6 +86,9 @@ function IssueItem({ issue, vitalRanges }) {
           {info.range && <p className="font-mono text-xs text-ink-soft">{info.range}</p>}
           {info.action && (
             <p><span className="font-semibold text-matcha-800">Recommended: </span>{info.action}</p>
+          )}
+          {query && (
+            <p><span className="font-semibold text-matcha-800">EDC query: </span><span className="font-serif text-base">“{query}”</span></p>
           )}
         </div>
       )}

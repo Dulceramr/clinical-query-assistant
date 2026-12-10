@@ -9,6 +9,14 @@ A tool that helps Clinical Research Associates (CRAs) find inconsistencies in cl
 > 🚧 Work in progress, built with test-driven development (TDD).
 > All patient data in this project is **synthetic**. No real patient data is used.
 
+## EDC queries, one per field
+
+In the EDC (the system where sites enter trial data), a query is opened on the field that has the problem. So every issue the site has to fix has its own **Copy EDC query** button, with a short, neutral text that states the fact and asks to check the source, never suggesting the answer:
+
+> Systolic BP is 210 mmHg, outside the expected range (90–139 mmHg). Please verify against the source documents and correct or confirm.
+
+Values outside the normal range but not critical have no button: they go to medical review, not to the site. Templates, not AI: free, instant and always worded the same way.
+
 ## Emails ready to copy
 
 After the review, the app builds the two emails a CRA usually sends, in a simulated "new message" window: To, Cc, subject and body are editable, and each has its own copy button to paste into any email app.
