@@ -62,13 +62,6 @@ body {
   animation: rise 0.6s ease-out var(--delay, 0s) forwards;
 }
 
-/* The pills in the hero float gently up and down. */
-.float-slow { animation: float 7s ease-in-out infinite; }
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(8deg); }
-  50% { transform: translateY(-14px) rotate(6deg); }
-}
-
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes pop { to { transform: scale(1); } }
 @keyframes rise {
@@ -78,5 +71,5 @@ body {
 
 /* People who ask for less motion see the final drawing right away. */
 @media (prefers-reduced-motion: reduce) {
-  .draw, .sparks path, .card-rise, .float-slow { animation: none; stroke-dashoffset: 0; transform: none; opacity: 1; }
+  .draw, .sparks path, .card-rise { animation: none; stroke-dashoffset: 0; transform: none; opacity: 1; }
 }

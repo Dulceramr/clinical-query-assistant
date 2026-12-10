@@ -17,7 +17,7 @@ export default function Hero() {
           alt=""
           width="600"
           height="900"
-          className="float-slow pointer-events-none absolute top-0 right-0 hidden h-[34rem] w-auto rotate-[8deg] drop-shadow-2xl lg:block xl:-right-6"
+          className="pointer-events-none absolute top-0 right-0 hidden h-[34rem] w-auto drop-shadow-2xl md:block xl:-right-6"
         />
         <p className="relative text-xs font-semibold uppercase tracking-[0.25em] text-ramen-ink">
           For clinical research associates
