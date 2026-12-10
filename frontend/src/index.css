@@ -34,3 +34,48 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
 }
+
+/* Hero: brand green at the top that fades into the cream page. */
+.hero-fade {
+  background: linear-gradient(
+    180deg,
+    var(--color-matcha-700) 0%,
+    var(--color-matcha-700) 38%,
+    var(--color-matcha-400) 52%,
+    var(--color-butter) 66%,
+    var(--color-paper) 80%
+  );
+}
+
+/* The hand-drawn loop draws itself, then the little lines pop in. */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.9s ease-out 0.35s forwards;
+}
+.sparks path {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transform: scale(0);
+  animation: pop 0.35s ease-out forwards;
+}
+.sparks path:nth-child(1) { animation-delay: 1.15s; }
+.sparks path:nth-child(2) { animation-delay: 1.25s; }
+.sparks path:nth-child(3) { animation-delay: 1.35s; }
+
+.card-rise {
+  opacity: 0;
+  animation: rise 0.6s ease-out var(--delay, 0s) forwards;
+}
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop { to { transform: scale(1); } }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* People who ask for less motion see the final drawing right away. */
+@media (prefers-reduced-motion: reduce) {
+  .draw, .sparks path, .card-rise { animation: none; stroke-dashoffset: 0; transform: none; opacity: 1; }
+}

@@ -5,6 +5,7 @@ import { filterPatients } from './filters'
 import { loadSavedRanges, saveRanges } from './storage'
 import AiQueriesPanel from './components/AiQueriesPanel'
 import EmailsPanel from './components/EmailsPanel'
+import Hero from './components/Hero'
 import ExportButton from './components/ExportButton'
 import FilterBar from './components/FilterBar'
 import LoadingMessage from './components/LoadingMessage'
@@ -69,20 +70,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-matcha-700 text-butter">
-        <div className="mx-auto max-w-6xl px-4 pb-7 pt-8 sm:px-6 sm:pb-9 sm:pt-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-butter/80">
-            For clinical research associates
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
-            Clinical <span className="font-serif font-normal italic">Query</span> Assistant
-          </h1>
-          <p className="mt-3 max-w-xl font-serif text-xl italic leading-snug text-butter/90 sm:text-2xl">
-            Finds inconsistencies in clinical trial data so CRAs can query sites faster.
-          </p>
-        </div>
-        <div aria-hidden="true" className="h-2 bg-matcha-400" />
-      </header>
+      <Hero />
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
         <p className="rounded-xl bg-ochre-50 px-4 py-2 text-sm text-ochre-700 ring-1 ring-ochre-700/20">
@@ -97,6 +85,7 @@ export default function App() {
           </section>
         )}
 
+        <div id="start" className="scroll-mt-6" />
         <UploadPanel
           allowUpload={!staticDemo}
           loading={loading}
