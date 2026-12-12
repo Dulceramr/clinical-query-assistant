@@ -301,3 +301,12 @@ test('a shared group says who shared it when imported, and does not touch your s
     .toHaveTextContent('2 new contacts and 1 group imported, shared by Dulce Ramírez.'))
   expect(onSignatureChange).not.toHaveBeenCalled()
 })
+
+test('each group can also be shared with a QR code', async () => {
+  const user = userEvent.setup()
+  render(<Harness initial={SAMPLE_BOOK} />)
+  await user.click(screen.getByRole('button', { name: 'QR code for group Site 001 team' }))
+  expect(await screen.findByRole('img', { name: /qr code to share site 001 team/i }, { timeout: 5000 })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /close/i }))
+  expect(screen.queryByRole('img', { name: /qr code/i })).not.toBeInTheDocument()
+}, 10_000)

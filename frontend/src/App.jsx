@@ -12,6 +12,7 @@ import LoadingMessage from './components/LoadingMessage'
 import PatientDetail from './components/PatientDetail'
 import PatientTable from './components/PatientTable'
 import RangesEditor from './components/RangesEditor'
+import ReceiveShare from './components/ReceiveShare'
 import UploadPanel from './components/UploadPanel'
 
 const REPO_URL = 'https://github.com/Dulceramr/clinical-query-assistant'
@@ -70,6 +71,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
+      <ReceiveShare />
       <Hero />
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">

@@ -81,6 +81,8 @@ They are built from the validation results with templates, **not AI**: free, ins
 
 **📲 Move to another device** sends your contacts, groups and signature as a `.json` file. On iPhone and Mac it opens the share menu (AirDrop, Mail, WhatsApp…); in other browsers it downloads the file. On the other device, **Import from a file** adds the new contacts and groups without repeating anyone, and uses the signature only if you have not written one there. **Share** next to a group sends only that group's people to a teammate (for example, when someone covers your site visits), without your signature and marked “shared by” your name. The file goes wherever you send it, never through our server.
 
+**QR** next to a group shows an encrypted QR code and an 8-character code (like `VXYR-FWSU`). Your teammate scans the QR with the phone camera, the app opens and asks for the code, and the group is saved in their Contacts. Say the code out loud or by phone, never in the same message as the QR: without it, the QR cannot be read. Encryption happens in the browser (AES-256-GCM, key from the code with PBKDF2, 600,000 rounds), and the data travels after the `#` of the link, which browsers never send to a server. A QR code fits about 15 contacts; for bigger groups, use Share.
+
 ## Validation rules
 
 All rules, ranges, severity levels and the CSV export format are documented in [docs/validation-rules.md](docs/validation-rules.md). Ranges are configurable per study.
@@ -220,4 +222,5 @@ Notes:
 
 - Avatars: [Jonna](https://www.dicebear.com/styles/jonna/) by [DiceBear](https://www.dicebear.com), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). Generated locally with `@dicebear/core`.
 - Photos in the hero (pills, magnifier with pills, envelope, table of numbers): from [Pexels](https://www.pexels.com), under the [Pexels License](https://www.pexels.com/license/) (free to use, attribution not required). Backgrounds removed and resized for the web.
+- QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT License. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
 - Fonts: Bricolage Grotesque, Instrument Serif, Inter and JetBrains Mono, under the SIL Open Font License, self-hosted with Fontsource.

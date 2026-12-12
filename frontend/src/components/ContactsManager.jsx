@@ -6,6 +6,7 @@ import {
 import { backupFileName, buildBackup, buildGroupShare, groupFileName, mergeBooks, readBackup } from '../backup'
 import Avatar, { FacesCrowd } from './Avatar'
 import AvatarPicker from './AvatarPicker'
+import QrShare from './QrShare'
 
 const input = 'mt-1 block w-full rounded-lg bg-white px-3 py-1.5 text-sm font-normal ring-1 ring-ink/20 focus:outline-none focus:ring-2 focus:ring-matcha-700'
 const MAX_BACKUP_BYTES = 1_000_000
@@ -18,6 +19,7 @@ export default function ContactsManager({ book, onChange, signature, onSignature
   const [pasted, setPasted] = useState('')
   const [groupName, setGroupName] = useState('')
   const [message, setMessage] = useState(null) // { kind: 'status' | 'alert', text }
+  const [qrGroup, setQrGroup] = useState(null) // name of the group shown as a QR code
 
   function addOne(event) {
     event.preventDefault()
@@ -236,11 +238,21 @@ export default function ContactsManager({ book, onChange, signature, onSignature
                         onClick={() => shareGroup(g.name)}>
                         Share
                       </button>
+                      <button type="button" className={smallButton} aria-label={`QR code for group ${g.name}`}
+                        aria-expanded={qrGroup === g.name}
+                        onClick={() => setQrGroup(qrGroup === g.name ? null : g.name)}>
+                        QR
+                      </button>
                       <button type="button" className={smallButton} aria-label={`Remove group ${g.name}`}
                         onClick={() => onChange(removeGroup(book, g.name))}>
                         Remove
                       </button>
                     </span>
+                    {qrGroup === g.name && (
+                      <div className="basis-full">
+                        <QrShare book={book} groupName={g.name} sharedBy={signature?.name} onClose={() => setQrGroup(null)} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
