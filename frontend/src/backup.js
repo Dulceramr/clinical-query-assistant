@@ -1,6 +1,6 @@
 // Moves contacts, groups and the signature to another device as a file.
 // No server: the file goes wherever the person sends it (AirDrop, email, a USB stick).
-import { addContacts, cleanBook } from './contacts'
+import { addContacts, cleanBook, groupMembers } from './contacts'
 import { cleanSignature } from './signature'
 
 const APP = 'clinical-query-assistant'
@@ -21,6 +21,30 @@ export function backupFileName(now = new Date()) {
   return `${APP}-contacts-${now.toISOString().slice(0, 10)}.json`
 }
 
+/** One group for a teammate: its people only, never your signature. */
+export function buildGroupShare(book, groupName, { sharedBy } = {}, now = new Date()) {
+  const group = book.groups.find((g) => g.name === groupName)
+  const name = typeof sharedBy === 'string' ? sharedBy.trim() : ''
+  return {
+    app: APP,
+    version: VERSION,
+    exportedAt: now.toISOString(),
+    ...(name ? { sharedBy: name } : {}),
+    contacts: group ? groupMembers(book, group) : [],
+    groups: group ? [group] : [],
+  }
+}
+
+export function groupFileName(groupName, now = new Date()) {
+  const slug = groupName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `${APP}-group-${slug ? `${slug}-` : ''}${now.toISOString().slice(0, 10)}.json`
+}
+
 /** The book and signature inside a backup file, or null if it is not one of ours. */
 export function readBackup(text) {
   let data
@@ -32,7 +56,8 @@ export function readBackup(text) {
   if (data?.app !== APP || data.version !== VERSION) return null
   const book = cleanBook(data)
   if (!book) return null
-  return { book, signature: data.signature ? cleanSignature(data.signature) : null }
+  const sharedBy = typeof data.sharedBy === 'string' && data.sharedBy.trim() ? data.sharedBy.trim().slice(0, 100) : null
+  return { book, signature: data.signature ? cleanSignature(data.signature) : null, sharedBy }
 }
 
 /** Adds an imported book to yours: nobody is repeated and your own entries win. */

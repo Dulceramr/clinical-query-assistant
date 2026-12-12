@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ContactsManager from './ContactsManager'
 import { EMPTY_BOOK, SAMPLE_BOOK } from '../contacts'
-import { buildBackup } from '../backup'
+import { buildBackup, buildGroupShare } from '../backup'
 import { DEFAULT_SIGNATURE } from '../signature'
 
 function Harness({ initial = EMPTY_BOOK, spy = () => {}, signature, onSignatureChange }) {
@@ -272,4 +272,32 @@ test('a huge file is rejected before reading it', async () => {
   await user.upload(screen.getByLabelText(/import from a file/i), backupFile('x'.repeat(1_100_000)))
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/too big/i))
   expect(spy).not.toHaveBeenCalled()
+})
+
+test('each group can be shared with a teammate: only its people, never your signature', async () => {
+  const user = userEvent.setup()
+  navigator.canShare = vi.fn(() => true)
+  navigator.share = vi.fn(() => Promise.resolve())
+  render(<Harness initial={SAMPLE_BOOK} signature={{ ...DEFAULT_SIGNATURE, name: 'Dulce Ramírez', phone: '555' }} />)
+  await user.click(screen.getByRole('button', { name: 'Share group Site 001 team' }))
+
+  const [file] = navigator.share.mock.calls[0][0].files
+  expect(file.name).toMatch(/^clinical-query-assistant-group-site-001-team-/)
+  const data = JSON.parse(await file.text())
+  expect(data.contacts.map((c) => c.name)).toEqual(['Ana López', 'Dr. Luis Ruiz'])
+  expect(data.groups.map((g) => g.name)).toEqual(['Site 001 team'])
+  expect(data.signature).toBeUndefined()
+  expect(data.sharedBy).toBe('Dulce Ramírez')
+})
+
+test('a shared group says who shared it when imported, and does not touch your signature', async () => {
+  const user = userEvent.setup()
+  const onSignatureChange = vi.fn()
+  const share = buildGroupShare(SAMPLE_BOOK, 'Site 001 team', { sharedBy: 'Dulce Ramírez' })
+  render(<Harness signature={DEFAULT_SIGNATURE} onSignatureChange={onSignatureChange} />)
+  await user.upload(screen.getByLabelText(/import from a file/i), backupFile(share))
+
+  await waitFor(() => expect(screen.getByRole('status'))
+    .toHaveTextContent('2 new contacts and 1 group imported, shared by Dulce Ramírez.'))
+  expect(onSignatureChange).not.toHaveBeenCalled()
 })

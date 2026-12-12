@@ -3,7 +3,7 @@ import {
   ROLES, SAMPLE_BOOK, addContacts, addGroup, groupMembers, isEmail, parseRecipients,
   removeContact, removeGroup, updateContact,
 } from '../contacts'
-import { backupFileName, buildBackup, mergeBooks, readBackup } from '../backup'
+import { backupFileName, buildBackup, buildGroupShare, groupFileName, mergeBooks, readBackup } from '../backup'
 import Avatar, { FacesCrowd } from './Avatar'
 import AvatarPicker from './AvatarPicker'
 
@@ -47,13 +47,12 @@ export default function ContactsManager({ book, onChange, signature, onSignature
     setMessage({ kind: 'status', text: name ? `${count} to the group “${name}”.` : `${count}.` })
   }
 
-  async function sendToDevice() {
-    const now = new Date()
-    const json = JSON.stringify(buildBackup(book, signature, now), null, 2)
-    const file = new File([json], backupFileName(now), { type: 'application/json' })
+  /** Opens the system share menu (AirDrop, Mail…) or, where there is none, downloads the file. */
+  async function sendFile(data, fileName, title) {
+    const file = new File([JSON.stringify(data, null, 2)], fileName, { type: 'application/json' })
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'Clinical Query Assistant contacts' })
+        await navigator.share({ files: [file], title })
       } catch (error) {
         if (error?.name !== 'AbortError') {
           setMessage({ kind: 'alert', text: 'Could not open the share menu. Try again, or use another browser.' })
@@ -67,7 +66,17 @@ export default function ContactsManager({ book, onChange, signature, onSignature
     link.download = file.name
     link.click()
     URL.revokeObjectURL(url)
-    setMessage({ kind: 'status', text: `Backup downloaded (${file.name}). Send it to your other device and import it there.` })
+    setMessage({ kind: 'status', text: `File downloaded (${file.name}). Send it to the other device and import it there.` })
+  }
+
+  function sendToDevice() {
+    const now = new Date()
+    sendFile(buildBackup(book, signature, now), backupFileName(now), 'Clinical Query Assistant contacts')
+  }
+
+  function shareGroup(name) {
+    const now = new Date()
+    sendFile(buildGroupShare(book, name, { sharedBy: signature?.name }, now), groupFileName(name, now), `${name} contacts`)
   }
 
   async function importFile(event) {
@@ -87,7 +96,8 @@ export default function ContactsManager({ book, onChange, signature, onSignature
     onChange(merged)
     const added = merged.contacts.length - book.contacts.length
     const groups = backup.book.groups.length
-    let text = `${added} new contact${added === 1 ? '' : 's'} and ${groups} group${groups === 1 ? '' : 's'} imported.`
+    const from = backup.sharedBy ? `, shared by ${backup.sharedBy}` : ''
+    let text = `${added} new contact${added === 1 ? '' : 's'} and ${groups} group${groups === 1 ? '' : 's'} imported${from}.`
     if (backup.signature && onSignatureChange && !signature?.name?.trim()) {
       onSignatureChange(backup.signature)
       text += ' Your signature too.'
@@ -211,20 +221,26 @@ export default function ContactsManager({ book, onChange, signature, onSignature
               <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Groups</h3>
               <ul aria-label="Groups" className="mt-2 divide-y divide-ink/10 rounded-xl bg-white ring-1 ring-ink/10">
                 {book.groups.map((g) => (
-                  <li key={g.name} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <li key={g.name} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-sm">
                     <span className="flex shrink-0 -space-x-3">
                       {groupMembers(book, g).slice(0, 4).map((c) => <Avatar key={c.email} seed={c.avatar} />)}
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-[9rem] flex-1">
                       <span className="font-semibold text-ink">{g.name}</span>
                       <span className="block text-xs text-ink-soft">
                         {groupMembers(book, g).map((c) => c.name || c.email).join(' · ') || 'No members'}
                       </span>
                     </span>
-                    <button type="button" className={smallButton} aria-label={`Remove group ${g.name}`}
-                      onClick={() => onChange(removeGroup(book, g.name))}>
-                      Remove
-                    </button>
+                    <span className="ml-auto flex shrink-0 gap-2">
+                      <button type="button" className={smallButton} aria-label={`Share group ${g.name}`}
+                        onClick={() => shareGroup(g.name)}>
+                        Share
+                      </button>
+                      <button type="button" className={smallButton} aria-label={`Remove group ${g.name}`}
+                        onClick={() => onChange(removeGroup(book, g.name))}>
+                        Remove
+                      </button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -238,7 +254,7 @@ export default function ContactsManager({ book, onChange, signature, onSignature
           <h3 className="font-display text-lg font-bold text-ink">Move to another device</h3>
           <p className="text-xs text-ink-soft">
             Send your contacts, groups and signature as a file (AirDrop, email…), then import it on your
-            phone or other computer. It never goes through our server.
+            phone or other computer. To give one group to a teammate, use Share next to the group. Files never go through our server.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">

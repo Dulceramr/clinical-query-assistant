@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { backupFileName, buildBackup, mergeBooks, readBackup } from './backup'
+import { backupFileName, buildBackup, buildGroupShare, groupFileName, mergeBooks, readBackup } from './backup'
 import { EMPTY_BOOK, SAMPLE_BOOK } from './contacts'
 import { DEFAULT_SIGNATURE } from './signature'
 
@@ -22,12 +22,12 @@ test('the file name carries the date', () => {
 
 test('reads back what it wrote', () => {
   const text = JSON.stringify(buildBackup(SAMPLE_BOOK, signature, now))
-  expect(readBackup(text)).toEqual({ book: SAMPLE_BOOK, signature })
+  expect(readBackup(text)).toEqual({ book: SAMPLE_BOOK, signature, sharedBy: null })
 })
 
 test('a backup without a signature still reads, with no signature', () => {
   const text = JSON.stringify(buildBackup(SAMPLE_BOOK, undefined, now))
-  expect(readBackup(text)).toEqual({ book: SAMPLE_BOOK, signature: null })
+  expect(readBackup(text)).toEqual({ book: SAMPLE_BOOK, signature: null, sharedBy: null })
 })
 
 test('rejects files that are not one of our backups', () => {
@@ -74,4 +74,35 @@ test('merging keeps what you have and adds what is new, without repeats', () => 
 
 test('merging into an empty book gives the backup', () => {
   expect(mergeBooks(EMPTY_BOOK, SAMPLE_BOOK)).toEqual(SAMPLE_BOOK)
+})
+
+test('sharing a group sends only its people, without your signature, saying who shared it', () => {
+  const share = buildGroupShare(SAMPLE_BOOK, 'Site 001 team', { sharedBy: 'Dulce Ramírez' }, now)
+  expect(share.contacts.map((c) => c.email)).toEqual(['ana.lopez@site001.example.org', 'luis.ruiz@site001.example.org'])
+  expect(share.groups).toEqual([SAMPLE_BOOK.groups[0]])
+  expect(share).not.toHaveProperty('signature')
+  expect(share.sharedBy).toBe('Dulce Ramírez')
+  expect(readBackup(JSON.stringify(share))).toEqual({
+    book: { contacts: share.contacts, groups: share.groups },
+    signature: null,
+    sharedBy: 'Dulce Ramírez',
+  })
+})
+
+test('a shared group without a name in the signature has no "shared by"', () => {
+  const share = buildGroupShare(SAMPLE_BOOK, 'Site 001 team', { sharedBy: '  ' }, now)
+  expect(share).not.toHaveProperty('sharedBy')
+  expect(readBackup(JSON.stringify(share)).sharedBy).toBeNull()
+})
+
+test('"shared by" is cleaned when read', () => {
+  const share = { ...buildGroupShare(SAMPLE_BOOK, 'Site 001 team', {}, now), sharedBy: 'x'.repeat(300) }
+  expect(readBackup(JSON.stringify(share)).sharedBy).toHaveLength(100)
+  expect(readBackup(JSON.stringify({ ...share, sharedBy: 42 })).sharedBy).toBeNull()
+})
+
+test('a group file is named after the group', () => {
+  expect(groupFileName('Site 001 team', now)).toBe('clinical-query-assistant-group-site-001-team-2026-12-12.json')
+  expect(groupFileName('Équipe ¿Sofía?', now)).toBe('clinical-query-assistant-group-equipe-sofia-2026-12-12.json')
+  expect(groupFileName('***', now)).toBe('clinical-query-assistant-group-2026-12-12.json')
 })
