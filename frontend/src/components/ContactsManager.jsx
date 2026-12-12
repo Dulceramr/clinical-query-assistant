@@ -3,14 +3,16 @@ import {
   ROLES, SAMPLE_BOOK, addContacts, addGroup, groupMembers, isEmail, parseRecipients,
   removeContact, removeGroup, updateContact,
 } from '../contacts'
+import { backupFileName, buildBackup, mergeBooks, readBackup } from '../backup'
 import Avatar, { FacesCrowd } from './Avatar'
 import AvatarPicker from './AvatarPicker'
 
 const input = 'mt-1 block w-full rounded-lg bg-white px-3 py-1.5 text-sm font-normal ring-1 ring-ink/20 focus:outline-none focus:ring-2 focus:ring-matcha-700'
+const MAX_BACKUP_BYTES = 1_000_000
 const smallButton = 'rounded-full bg-white px-3 py-1 text-xs font-semibold text-matcha-800 ring-1 ring-matcha-800/30 hover:bg-matcha-50'
 
 /** Contacts and groups for the To and Cc fields. Saved in this browser only. */
-export default function ContactsManager({ book, onChange }) {
+export default function ContactsManager({ book, onChange, signature, onSignatureChange }) {
   const [person, setPerson] = useState({ name: '', email: '', role: 'Site coordinator', avatar: null })
   const [editing, setEditing] = useState(null) // email of the contact being edited
   const [pasted, setPasted] = useState('')
@@ -43,6 +45,54 @@ export default function ContactsManager({ book, onChange }) {
     setGroupName('')
     const count = `${people.length} contact${people.length === 1 ? '' : 's'} added`
     setMessage({ kind: 'status', text: name ? `${count} to the group “${name}”.` : `${count}.` })
+  }
+
+  async function sendToDevice() {
+    const now = new Date()
+    const json = JSON.stringify(buildBackup(book, signature, now), null, 2)
+    const file = new File([json], backupFileName(now), { type: 'application/json' })
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Clinical Query Assistant contacts' })
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          setMessage({ kind: 'alert', text: 'Could not open the share menu. Try again, or use another browser.' })
+        }
+      }
+      return
+    }
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.name
+    link.click()
+    URL.revokeObjectURL(url)
+    setMessage({ kind: 'status', text: `Backup downloaded (${file.name}). Send it to your other device and import it there.` })
+  }
+
+  async function importFile(event) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // so the same file can be chosen again
+    if (!file) return
+    if (file.size > MAX_BACKUP_BYTES) {
+      setMessage({ kind: 'alert', text: 'That file is too big to be a contacts backup.' })
+      return
+    }
+    const backup = readBackup(await file.text())
+    if (!backup) {
+      setMessage({ kind: 'alert', text: 'That file is not a contacts backup from this app.' })
+      return
+    }
+    const merged = mergeBooks(book, backup.book)
+    onChange(merged)
+    const added = merged.contacts.length - book.contacts.length
+    const groups = backup.book.groups.length
+    let text = `${added} new contact${added === 1 ? '' : 's'} and ${groups} group${groups === 1 ? '' : 's'} imported.`
+    if (backup.signature && onSignatureChange && !signature?.name?.trim()) {
+      onSignatureChange(backup.signature)
+      text += ' Your signature too.'
+    }
+    setMessage({ kind: 'status', text })
   }
 
   return (
@@ -182,6 +232,26 @@ export default function ContactsManager({ book, onChange }) {
           )}
         </div>
       )}
+
+      <div className="mt-4 flex flex-col gap-3 rounded-xl bg-white p-4 ring-1 ring-ink/10 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="font-display text-lg font-bold text-ink">Move to another device</h3>
+          <p className="text-xs text-ink-soft">
+            Send your contacts, groups and signature as a file (AirDrop, email…), then import it on your
+            phone or other computer. It never goes through our server.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button type="button" onClick={sendToDevice} disabled={book.contacts.length === 0}
+            className="rounded-full bg-matcha-700 px-4 py-2 text-sm font-semibold text-butter hover:bg-matcha-800 disabled:cursor-not-allowed disabled:opacity-50">
+            Send to another device
+          </button>
+          <label className="cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-semibold text-matcha-800 ring-1 ring-matcha-800/30 hover:bg-matcha-50 focus-within:ring-2 focus-within:ring-matcha-700">
+            Import from a file
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={importFile} />
+          </label>
+        </div>
+      </div>
     </fieldset>
   )
 }

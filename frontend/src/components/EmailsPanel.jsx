@@ -37,6 +37,11 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
     saveSignature(next)
   }
 
+  function replaceSignature(next) {
+    setSignature(next)
+    saveSignature(next)
+  }
+
   function updateBook(next) {
     setBook(next)
     saveBook(next)
@@ -103,7 +108,7 @@ export default function EmailsPanel({ patients, vitalRanges = [], today = new Da
         </fieldset>
       )}
 
-      {contactsOpen && <ContactsManager book={book} onChange={updateBook} />}
+      {contactsOpen && <ContactsManager book={book} onChange={updateBook} signature={signature} onSignatureChange={replaceSignature} />}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {emails.map((e) => (

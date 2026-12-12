@@ -1,9 +1,11 @@
 import { beforeEach, expect, test } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import EmailsPanel from './EmailsPanel'
 import { SIGNATURE_KEY } from '../signature'
 import demoResponse from '../demo/demoResponse.json'
+import { buildBackup } from '../backup'
+import { SAMPLE_BOOK } from '../contacts'
 
 const TODAY = new Date(2026, 11, 10)
 const props = { patients: demoResponse.patients, vitalRanges: demoResponse.vital_ranges, today: TODAY }
@@ -199,4 +201,18 @@ test('picking someone who is already there says so instead of repeating them', a
 
   await user.selectOptions(within(email).getByRole('combobox', { name: /add to cc/i }), 'Dr. Sofía Mena')
   expect(recipients(email, 'Cc')).toEqual(['Dr. Sofía Mena'])
+})
+
+test('a backup from another device brings the contacts and the signature into the emails', async () => {
+  const user = userEvent.setup()
+  render(<EmailsPanel {...props} />)
+  await user.click(screen.getByRole('button', { name: /contacts/i }))
+  const backup = buildBackup(SAMPLE_BOOK, { name: 'Dulce Ramírez', role: 'CRA', company: '', phone: '', email: '' })
+  const file = new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' })
+  await user.upload(screen.getByLabelText(/import from a file/i), file)
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/3 new contacts/))
+
+  const email = await openFollowUp(user)
+  expect(within(email).getByRole('textbox', { name: /^body$/i }).value).toMatch(/Kind regards,\nDulce Ramírez\nCRA/)
+  expect(JSON.parse(localStorage.getItem(SIGNATURE_KEY)).name).toBe('Dulce Ramírez')
 })

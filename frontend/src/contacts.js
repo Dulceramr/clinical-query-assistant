@@ -133,7 +133,8 @@ export function groupMembers(book, group) {
     .filter(Boolean)
 }
 
-function clean(data) {
+/** Checks and tidies a saved or imported book. Returns null if it is not a book. */
+export function cleanBook(data) {
   if (typeof data !== 'object' || data === null) return null
   if (!Array.isArray(data.contacts) || !Array.isArray(data.groups)) return null
   const valid = data.contacts.filter((c) => typeof c?.name === 'string' && typeof c?.email === 'string')
@@ -147,7 +148,7 @@ function clean(data) {
 
 export function loadBook() {
   try {
-    return clean(JSON.parse(localStorage.getItem(CONTACTS_KEY))) ?? EMPTY_BOOK
+    return cleanBook(JSON.parse(localStorage.getItem(CONTACTS_KEY))) ?? EMPTY_BOOK
   } catch {
     return EMPTY_BOOK
   }

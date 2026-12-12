@@ -1,14 +1,29 @@
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { useState } from 'react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ContactsManager from './ContactsManager'
 import { EMPTY_BOOK, SAMPLE_BOOK } from '../contacts'
+import { buildBackup } from '../backup'
+import { DEFAULT_SIGNATURE } from '../signature'
 
-function Harness({ initial = EMPTY_BOOK, spy = () => {} }) {
+function Harness({ initial = EMPTY_BOOK, spy = () => {}, signature, onSignatureChange }) {
   const [book, setBook] = useState(initial)
-  return <ContactsManager book={book} onChange={(next) => { setBook(next); spy(next) }} />
+  return (
+    <ContactsManager
+      book={book}
+      onChange={(next) => { setBook(next); spy(next) }}
+      signature={signature}
+      onSignatureChange={onSignatureChange}
+    />
+  )
 }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  delete navigator.share
+  delete navigator.canShare
+})
 
 test('with no contacts, offers fictional example contacts to try it', async () => {
   const user = userEvent.setup()
@@ -164,4 +179,97 @@ test('the contacts section has a decorative picture of several faces together', 
   const crowd = screen.getByTestId('faces-crowd')
   expect(crowd).toHaveAttribute('aria-hidden', 'true')
   expect(crowd.children.length).toBeGreaterThanOrEqual(5)
+})
+
+const backupFile = (data, name = 'contacts.json') =>
+  new File([typeof data === 'string' ? data : JSON.stringify(data)], name, { type: 'application/json' })
+
+test('"Send to another device" opens the share menu (AirDrop, email…) with a backup file', async () => {
+  const user = userEvent.setup()
+  navigator.canShare = vi.fn(() => true)
+  navigator.share = vi.fn(() => Promise.resolve())
+  render(<Harness initial={SAMPLE_BOOK} signature={{ ...DEFAULT_SIGNATURE, name: 'Dulce' }} />)
+  await user.click(screen.getByRole('button', { name: /send to another device/i }))
+
+  expect(navigator.share).toHaveBeenCalledTimes(1)
+  const [file] = navigator.share.mock.calls[0][0].files
+  expect(file.name).toMatch(/^clinical-query-assistant-contacts-\d{4}-\d{2}-\d{2}\.json$/)
+  const data = JSON.parse(await file.text())
+  expect(data.contacts).toHaveLength(3)
+  expect(data.signature.name).toBe('Dulce')
+})
+
+test('closing the share menu without sending is not an error', async () => {
+  const user = userEvent.setup()
+  navigator.canShare = vi.fn(() => true)
+  navigator.share = vi.fn(() => Promise.reject(new DOMException('cancelled', 'AbortError')))
+  render(<Harness initial={SAMPLE_BOOK} />)
+  await user.click(screen.getByRole('button', { name: /send to another device/i }))
+  await waitFor(() => expect(navigator.share).toHaveBeenCalled())
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('without a share menu, the backup is downloaded and it says what to do next', async () => {
+  const user = userEvent.setup()
+  URL.createObjectURL = vi.fn(() => 'blob:backup')
+  URL.revokeObjectURL = vi.fn()
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  render(<Harness initial={SAMPLE_BOOK} />)
+  await user.click(screen.getByRole('button', { name: /send to another device/i }))
+
+  expect(click).toHaveBeenCalledTimes(1)
+  expect(click.mock.contexts[0].download).toMatch(/\.json$/)
+  expect(screen.getByRole('status')).toHaveTextContent(/downloaded.*import/i)
+})
+
+test('there is nothing to send while there are no contacts', () => {
+  render(<Harness />)
+  expect(screen.getByRole('button', { name: /send to another device/i })).toBeDisabled()
+})
+
+test('imports a backup file: adds the new contacts and groups, without repeats', async () => {
+  const user = userEvent.setup()
+  const mine = { contacts: [SAMPLE_BOOK.contacts[0]], groups: [] }
+  render(<Harness initial={mine} />)
+  await user.upload(screen.getByLabelText(/import from a file/i), backupFile(buildBackup(SAMPLE_BOOK)))
+
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('2 new contacts and 1 group imported.'))
+  expect(within(screen.getByRole('list', { name: /^contacts$/i })).getAllByRole('listitem')).toHaveLength(3)
+  expect(within(screen.getByRole('list', { name: /groups/i })).getByText(/site 001 team/i)).toBeInTheDocument()
+})
+
+test('the signature in the file is used only if you have not written yours', async () => {
+  const user = userEvent.setup()
+  const fromFile = { ...DEFAULT_SIGNATURE, name: 'Dulce Ramírez' }
+  const onSignatureChange = vi.fn()
+
+  const { unmount } = render(<Harness signature={DEFAULT_SIGNATURE} onSignatureChange={onSignatureChange} />)
+  await user.upload(screen.getByLabelText(/import from a file/i), backupFile(buildBackup(SAMPLE_BOOK, fromFile)))
+  await waitFor(() => expect(onSignatureChange).toHaveBeenCalledWith(fromFile))
+  expect(screen.getByRole('status')).toHaveTextContent(/signature/i)
+  unmount()
+
+  onSignatureChange.mockClear()
+  render(<Harness signature={{ ...DEFAULT_SIGNATURE, name: 'Someone else' }} onSignatureChange={onSignatureChange} />)
+  await user.upload(screen.getByLabelText(/import from a file/i), backupFile(buildBackup(SAMPLE_BOOK, fromFile)))
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/imported/i))
+  expect(onSignatureChange).not.toHaveBeenCalled()
+})
+
+test('a file that is not one of our backups is rejected and nothing changes', async () => {
+  const user = userEvent.setup()
+  const spy = vi.fn()
+  render(<Harness spy={spy} />)
+  await user.upload(screen.getByLabelText(/import from a file/i), backupFile('{"hello": "world"}'))
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/not a contacts backup/i))
+  expect(spy).not.toHaveBeenCalled()
+})
+
+test('a huge file is rejected before reading it', async () => {
+  const user = userEvent.setup()
+  const spy = vi.fn()
+  render(<Harness spy={spy} />)
+  await user.upload(screen.getByLabelText(/import from a file/i), backupFile('x'.repeat(1_100_000)))
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/too big/i))
+  expect(spy).not.toHaveBeenCalled()
 })

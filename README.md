@@ -36,6 +36,7 @@ After a monitoring visit or a data review, a CRA has to find every missing value
 
 - **Rules first, AI on demand.** The validation, the explanations, the EDC queries and the emails come from tested rules and templates: instant, free and always the same. AI is used only to draft wording, only when asked, and every draft is reviewed by the CRA.
 - **Privacy by design.** Patients appear by subject ID only. Contacts and the signature stay in the browser and are never sent to the server or to the AI. The public server has access codes and daily limits for AI.
+- **No login, on purpose.** The data is synthetic and nothing personal is stored on the server, so an account would only add friction for a demo. To use the same contacts on a phone, **Move to another device** sends them as a file (AirDrop, email). A production version would use the sponsor's single sign-on and an audit trail (21 CFR Part 11).
 - **Built for the real workflow.** One query per EDC field; values outside normal but not critical go to medical review instead of the site; blood pressure that looks swapped is treated as a data entry error, not a clinical finding.
 - **Accessible.** Status is shown with color, icon and words; every color pair passes WCAG AA; semantic HTML and labels for keyboard and screen reader users; animations respect "reduce motion".
 
@@ -77,6 +78,8 @@ They are built from the validation results with templates, **not AI**: free, ins
 **✍️ Your signature** (name, role, company, phone, email) goes under “Kind regards,”. It is saved in this browser only (localStorage), never on the server.
 
 **👥 Contacts** keeps the people you email often, with their role, and groups such as "Site 001 team". Add them one by one, or paste the To/Cc line of an old email (`Ana López <ana@site.org>; "Ruiz, Luis" <luis@site.org>`) and save it as a group. Then pick a group or a contact in the To and Cc fields: each person becomes a chip with an ×, so you can take someone out of one email without changing the group, or type more addresses and press Enter. Picking someone who is already there says so instead of repeating them. Saved contacts can be edited (name, email, role and face). Contacts are saved in this browser only: they never go to the server or to the AI. The online demo offers fictional example contacts (`example.org`). Everyone starts with the same neutral face; **Customize avatar** (when adding or editing a contact) lets you choose one of 32 illustrated faces. Faces are generated in the browser, so nothing is sent to any server.
+
+**📲 Move to another device** sends your contacts, groups and signature as a `.json` file. On iPhone and Mac it opens the share menu (AirDrop, Mail, WhatsApp…); in other browsers it downloads the file. On the other device, **Import from a file** adds the new contacts and groups without repeating anyone, and uses the signature only if you have not written one there. The file goes wherever you send it, never through our server.
 
 ## Validation rules
 

@@ -4,7 +4,8 @@ export const SIGNATURE_FIELDS = ['name', 'role', 'company', 'phone', 'email']
 export const DEFAULT_SIGNATURE = { name: '', role: 'Clinical Research Associate', company: '', phone: '', email: '' }
 const MAX_LENGTH = 100
 
-function clean(data) {
+/** Checks and tidies a saved or imported signature. Returns null if it is not one. */
+export function cleanSignature(data) {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return null
   const signature = {}
   for (const field of SIGNATURE_FIELDS) {
@@ -17,7 +18,7 @@ function clean(data) {
 
 export function loadSignature() {
   try {
-    return clean(JSON.parse(localStorage.getItem(SIGNATURE_KEY))) ?? { ...DEFAULT_SIGNATURE }
+    return cleanSignature(JSON.parse(localStorage.getItem(SIGNATURE_KEY))) ?? { ...DEFAULT_SIGNATURE }
   } catch {
     return { ...DEFAULT_SIGNATURE }
   }
@@ -25,7 +26,7 @@ export function loadSignature() {
 
 export function saveSignature(signature) {
   try {
-    localStorage.setItem(SIGNATURE_KEY, JSON.stringify(clean(signature)))
+    localStorage.setItem(SIGNATURE_KEY, JSON.stringify(cleanSignature(signature)))
   } catch {
     // Storage blocked: the signature still works until the page is closed.
   }
